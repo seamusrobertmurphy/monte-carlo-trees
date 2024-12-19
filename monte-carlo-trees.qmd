@@ -59,11 +59,11 @@ sf::sf_use_s2(use_s2 = FALSE)
 # Introduction
 
 ```{r}
-#| eval: false
+#| eval: true
 
 cv.ani(
-  x = runif(150),
-  k = 10,
+  x   = runif(150),
+  k   = 10,
   col = c("green", "red", "blue"),
   pch = c(4, 1)
 )
