@@ -1,3 +1,19 @@
+## Monte Carlo Simulation Tools with REDD+ Uncertainty Estimates
+
+### ART Requirements for Monte Carlo Methods
+
+To reduce risk of over-crediting, the TREES V2.0 Standard (August 2021) [@artREDDEnvironmentalExcellence2021] outlines requirements for reporting uncertainty in emissions and removals, and adjusting estimates where uncertainty levels exceed the defined threshold of a half-width of a 90% confidence interval between the upper and lower bounds (Relative RMSE ≤ 10%). Monte Carlo simulations are identified as an appropriate methodology due to their capacity to model variance and provide conservative estimates from large-scale higly-variable datasets. Specifically, "Monte Carlo simulations shall use the 90% confidence interval and a simulation n of 10,000" (p.45).
+
+**Exemption for Allometric Estimates**\
+An exemption from requirements for Monte Carlo simulations is granted to allometric modeled estimates. The TREES Standards V2.0 states that "such errors are considered consistent between emissions in the crediting level and crediting periods" which therefore do not materially influence the net results.
+
+**Inclusion of Biomass Map Uncertainty**\
+Conversely, uncertainty must be assessed and reported for emissions factors derived from biomass maps, as these datasets directly impact the accuracy of emission estimates. TREES participants are encouraged to adopt best practices, such as those outlined in the CEOS LPV Biomass Protocol 2021, to enhance calibration, validation, and reliability of spatially explicit datasets. In this guidance document, best practices are recommended regarding appropriate scaling, temporal & spatialy consistent reference and remote sensing data, in addition to approved error metrics reporting (90% CI or RMSE). They cite three likely sources of uncertainty in biomass estimation are highlighted separately for consideration in assessing and calibrating predictions [@duncansonAbovegroundWoodyBiomass2021].
+
+-   Measurement Uncertainty in tree measurements (i.e DBH and height).
+-   Allometric Model Errors in statistically inferring biomass from from tree measurements
+-   Sampling & Spatial Uncertainty arising from autocorrelation & over-fitting
+
 ### Demonstration script {#sec-1.1}
 
 #### *Environment setup*
@@ -50,7 +66,7 @@ psych::describe(dataset)
 ::: cell-output-display
 ::: kable-table
 |           | vars |    n |         mean |           sd |  median |      trimmed |          mad | min |      max |    range |       skew |   kurtosis |          se |
-|:----------|-----:|-----:|-------------:|-------------:|--------:|-------------:|-------------:|----:|---------:|---------:|-----------:|-----------:|------------:|
+|:----|----:|----:|----:|----:|----:|----:|----:|----:|----:|----:|----:|----:|----:|
 | treeID    |    1 | 2287 |  2778.658067 |  1929.262548 | 2525.00 |  2705.540688 | 2091.9486000 |   1 |  6207.00 |  6206.00 |  0.2717859 | -1.1051173 |  40.3420768 |
 | stemID    |    2 | 2287 | 16577.120682 | 16197.884045 | 5022.00 | 15661.273621 | 5749.5228000 |   1 | 40180.00 | 40179.00 |  0.3961204 | -1.7487292 | 338.7078042 |
 | dbh       |    3 | 2287 |     5.520162 |    10.803608 |    1.67 |     2.653741 |    0.7857782 |   1 |    92.02 |    91.02 |  3.8111843 | 16.3042875 |   0.2259101 |
@@ -100,7 +116,7 @@ head(eq_tab_acer[, show_cols])
 ::: cell-output-display
 ::: kable-table
 | equation_id | equation_taxa       | equation_allometry                                         |
-|:------------|:--------------------|:-----------------------------------------------------------|
+|:--------------|:--------------|:-----------------------------------------|
 | a4e4d1      | Acer saccharum      | exp(-2.192-0.011*dbh+2.67*(log(dbh)))                      |
 | dfc2c7      | Acer rubrum         | 2.02338\*(dbh^2)^1.27612                                   |
 | eac63e      | Acer rubrum         | 5.2879\*(dbh^2)^1.07581                                    |
@@ -173,15 +189,15 @@ alternative hypothesis: true location is not equal to 0
 :::
 
 ::: cell-output-display
-![](monte-carlo-trees_behind_files/figure-html/unnamed-chunk-2-1.png){width="33%"}
+![](monte-carlo-trees_files/figure-html/unnamed-chunk-2-1.png){width="33%"}
 :::
 
 ::: cell-output-display
-![](monte-carlo-trees_behind_files/figure-html/unnamed-chunk-2-2.png){width="33%"}
+![](monte-carlo-trees_files/figure-html/unnamed-chunk-2-2.png){width="33%"}
 :::
 
 ::: cell-output-display
-![](monte-carlo-trees_behind_files/figure-html/unnamed-chunk-2-3.png){width="33%"}
+![](monte-carlo-trees_files/figure-html/unnamed-chunk-2-3.png){width="33%"}
 :::
 :::
 
@@ -232,9 +248,9 @@ Summary of sample sizes: 1832, 1832, 1832, 1832, 1832, 1832, ...
 Resampling results across tuning parameters:
 
   mtry  RMSE       Rsquared   MAE       
-   2    334.19769  0.6035154  114.313008
-  47     82.31374  0.9715600   13.758606
-  93     49.07356  0.9898362    8.510285
+   2    334.91964  0.5977225  114.373822
+  47     83.37237  0.9711580   14.009351
+  93     49.98649  0.9895214    8.593528
 
 RMSE was used to select the optimal model using the smallest value.
 The final value used for the model was mtry = 93.
@@ -266,14 +282,14 @@ head(lm_monte_carlo_viz$pred)  # residuals
 
 ::: cell-output-display
 ::: kable-table
-| intercept |       pred |         obs | rowIndex | Resample  |
-|:----------|-----------:|------------:|---------:|:----------|
-| TRUE      | -109.35929 |   0.1832042 |        1 | Resample1 |
-| TRUE      |  -63.59706 |   0.5637806 |        6 | Resample1 |
-| TRUE      | -130.47898 |   0.1832042 |       10 | Resample1 |
-| TRUE      | -144.19036 |   0.0994720 |       12 | Resample1 |
-| TRUE      | -142.33348 |   0.0949603 |       15 | Resample1 |
-| TRUE      | 1222.08038 | 789.4194743 |       18 | Resample1 |
+| intercept |        pred |          obs | rowIndex | Resample  |
+|:----------|------------:|-------------:|---------:|:----------|
+| TRUE      |  -39.259595 |    0.2822055 |        2 | Resample1 |
+| TRUE      |   -8.616432 |    0.7664882 |        5 | Resample1 |
+| TRUE      |  -31.913620 |    0.5637806 |        6 | Resample1 |
+| TRUE      |  -97.233363 |    0.1832042 |       10 | Resample1 |
+| TRUE      |  356.407185 |  161.5561844 |       20 | Resample1 |
+| TRUE      | 1393.945330 | 1095.2695394 |       22 | Resample1 |
 :::
 :::
 
@@ -286,7 +302,7 @@ lm_monte_carlo_viz$pred |>
 ```
 
 ::: cell-output-display
-![](monte-carlo-trees_behind_files/figure-html/unnamed-chunk-4-1.png){width="672"}
+![](monte-carlo-trees_files/figure-html/unnamed-chunk-4-1.png){width="672"}
 :::
 :::
 
@@ -302,9 +318,9 @@ This section discusses the trade-offs and methodological choices in uncertainty 
 
 ***Working Notes...***
 
-References to key studies on cross-validation methods provide a theoretical foundation for the approach.**Monte Carlo cross-validation** (MCCV) involves randomly dividing the dataset into two parts: a training subset and a validation subset, without reusing data points. The model is trained on the training subset, denoted as ( n_t ), and assessed on the validation subset, ( n_v ). While there are ( \binom{N}{n_t} ) distinct ways to form the training subsets, MCCV bypasses the computational burden of evaluating all these combinations by sampling a smaller number of iterations. Zhang $$3$$ demonstrated that performing MCCV for ( N ) iterations yields results comparable to exhaustive cross-validation over all possible subsets. However, studies investigating MCCV for large dataset sizes (( N )) remain limited.
+References to key studies on cross-validation methods provide a theoretical foundation for the approach.**Monte Carlo cross-validation** (MCCV) involves randomly dividing the dataset into two parts: a training subset and a validation subset, without reusing data points. The model is trained on the training subset, denoted as ( n_t ), and assessed on the validation subset, ( n_v ). While there are ( \binom{N}{n_t} ) distinct ways to form the training subsets, MCCV bypasses the computational burden of evaluating all these combinations by sampling a smaller number of iterations. Zhang (1993) demonstrated that performing MCCV for ( N ) iterations yields results comparable to exhaustive cross-validation over all possible subsets. However, studies investigating MCCV for large dataset sizes (( N )) remain limited.
 
-The trade-off between bias and variance in MCCV is influenced by the choice of ( k ) (iterations) and ( n_t ) (training subset size). Increasing ( k ) or ( n_t ) tends to reduce bias but increases variance. Larger training subsets lead to greater similarity across iterations, which can result in overfitting to the training data. For a deeper analysis, see $$2$$. The bias-variance characteristics of ( k )-fold cross-validation (kFCV) and MCCV differ, but their bias levels can be aligned by selecting appropriate values for ( k ) and ( n_t ). A detailed comparison of the bias and variance for both approaches can be found in $$1$$, where MCCV is referred to as the "repeated-learning testing-model."
+The trade-off between bias and variance in MCCV is influenced by the choice of ( k ) (iterations) and ( n_t ) (training subset size). Increasing ( k ) or ( n_t ) tends to reduce bias but increases variance. Larger training subsets lead to greater similarity across iterations, which can result in overfitting to the training data. The bias-variance characteristics of ( k )-fold cross-validation (kFCV) and MCCV differ, but their bias levels can be aligned by selecting appropriate values for ( k ) and ( n_t ). A detailed comparison of the bias and variance for both approaches can be found in Burnam (1989), where MCCV is referred to as the "repeated-learning testing-model."
 
 Monte Carlo Simulation in LULC Classification of Activity Data Assessment:
 
@@ -331,9 +347,7 @@ plot(classRF$Classification, main = "RandomForest Classification", col = colmap,
 ```
 :::
 
-![](02-lulc-classification/figure-html/unnamed-chunk-3-1.png)
-
-![](02-lulc-classification_files/figure-html/unnamed-chunk-5-1.png){width="672"}
+![](data/02-lulc-classification/figure-html/unnamed-chunk-3-1.png)
 
 ::: cell
 ``` {.r .cell-code}
@@ -364,7 +378,7 @@ legend(
 ```
 :::
 
-![](02-lulc-classification/figure-html/unnamed-chunk-5-1.png)
+![](data/02-lulc-classification/figure-html/unnamed-chunk-5-1.png)
 
 ------------------------------------------------------------------------
 
@@ -386,192 +400,196 @@ devtools::session_info()
 ─ Session info ───────────────────────────────────────────────────────────────
  setting  value
  version  R version 4.4.2 (2024-10-31)
- os       macOS Sequoia 15.2
- system   aarch64, darwin20
+ os       Fedora Linux 40 (Workstation Edition)
+ system   x86_64, linux-gnu
  ui       X11
  language (EN)
- collate  en_US.UTF-8
- ctype    en_US.UTF-8
+ collate  en_CA.UTF-8
+ ctype    en_CA.UTF-8
  tz       America/Vancouver
- date     2024-12-19
- pandoc   3.2 @ /Applications/RStudio.app/Contents/Resources/app/quarto/bin/tools/aarch64/ (via rmarkdown)
+ date     2024-12-20
+ pandoc   3.1.3 @ /usr/libexec/rstudio/bin/pandoc/ (via rmarkdown)
 
 ─ Packages ───────────────────────────────────────────────────────────────────
  package      * version    date (UTC) lib source
- abind          1.4-8      2024-09-12 [1] CRAN (R 4.4.1)
+ abind          1.4-8      2024-09-12 [2] CRAN (R 4.4.1)
  allodb       * 0.0.1.9000 2024-12-19 [1] Github (ropensci/allodb@4207f86)
- animation    * 2.7        2021-10-07 [1] CRAN (R 4.4.0)
- assertthat     0.2.1      2019-03-21 [1] CRAN (R 4.4.0)
- backports      1.5.0      2024-05-23 [1] CRAN (R 4.4.0)
- BIOMASS      * 2.1.11     2023-09-29 [1] CRAN (R 4.4.0)
- boot           1.3-31     2024-08-28 [1] CRAN (R 4.4.2)
- broom        * 1.0.7      2024-09-26 [1] CRAN (R 4.4.1)
- cachem         1.1.0      2024-05-16 [1] CRAN (R 4.4.0)
- car            3.1-3      2024-09-27 [1] CRAN (R 4.4.1)
- carData        3.0-5      2022-01-06 [1] CRAN (R 4.4.0)
- caret        * 7.0-1      2024-12-10 [1] CRAN (R 4.4.1)
- cellranger     1.1.0      2016-07-27 [1] CRAN (R 4.4.0)
- chromote       0.3.1      2024-08-30 [1] CRAN (R 4.4.1)
- class          7.3-22     2023-05-03 [1] CRAN (R 4.4.2)
- classInt       0.4-10     2023-09-05 [1] CRAN (R 4.4.0)
- cli            3.6.3      2024-06-21 [1] CRAN (R 4.4.0)
- codetools      0.2-20     2024-03-31 [1] CRAN (R 4.4.2)
- colorspace     2.1-1      2024-07-26 [1] CRAN (R 4.4.0)
- data.table     1.16.4     2024-12-06 [1] CRAN (R 4.4.1)
- dataMaid     * 1.4.1      2021-10-08 [1] CRAN (R 4.4.0)
- DBI            1.2.3      2024-06-02 [1] CRAN (R 4.4.0)
- DEoptimR       1.1-3-1    2024-11-23 [1] CRAN (R 4.4.1)
- DescTools    * 0.99.58    2024-11-08 [1] CRAN (R 4.4.1)
- devtools       2.4.5      2022-10-11 [1] CRAN (R 4.4.0)
- dials        * 1.3.0.9000 2024-12-19 [1] Github (tidymodels/dials@7c2e0bb)
- DiceDesign     1.10       2023-12-07 [1] CRAN (R 4.4.0)
- digest         0.6.37     2024-08-19 [1] CRAN (R 4.4.1)
- dplyr        * 1.1.4      2023-11-17 [1] CRAN (R 4.4.0)
- e1071          1.7-16     2024-09-16 [1] CRAN (R 4.4.1)
- easypackages   0.1.0      2016-12-05 [1] CRAN (R 4.4.0)
- ellipsis       0.3.2      2021-04-29 [1] CRAN (R 4.4.0)
- evaluate       1.0.1      2024-10-10 [1] CRAN (R 4.4.1)
- Exact          3.3        2024-07-21 [1] CRAN (R 4.4.0)
- expm           1.0-0      2024-08-19 [1] CRAN (R 4.4.1)
- extrafont    * 0.19       2023-01-18 [1] CRAN (R 4.4.0)
- extrafontdb    1.0        2012-06-11 [1] CRAN (R 4.4.0)
- farver         2.1.2      2024-05-13 [1] CRAN (R 4.4.0)
- fastmap        1.2.0      2024-05-15 [1] CRAN (R 4.4.0)
- forcats      * 1.0.0      2023-01-29 [1] CRAN (R 4.4.0)
- foreach        1.5.2      2022-02-02 [1] CRAN (R 4.4.0)
- Formula        1.2-5      2023-02-24 [1] CRAN (R 4.4.0)
- fs             1.6.5      2024-10-30 [1] CRAN (R 4.4.1)
- furrr          0.3.1      2022-08-15 [1] CRAN (R 4.4.0)
- future         1.34.0     2024-07-29 [1] CRAN (R 4.4.0)
- future.apply   1.11.3     2024-10-27 [1] CRAN (R 4.4.1)
- generics       0.1.3      2022-07-05 [1] CRAN (R 4.4.0)
- ggplot2      * 3.5.1      2024-04-23 [1] CRAN (R 4.4.0)
- gld            2.6.6      2022-10-23 [1] CRAN (R 4.4.0)
- globals        0.16.3     2024-03-08 [1] CRAN (R 4.4.0)
- glue           1.8.0      2024-09-30 [1] CRAN (R 4.4.1)
- goftest        1.2-3      2021-10-07 [1] CRAN (R 4.4.0)
- gower          1.0.2      2024-12-17 [1] CRAN (R 4.4.1)
- GPfit          1.0-8      2019-02-08 [1] CRAN (R 4.4.0)
- gridExtra      2.3        2017-09-09 [1] CRAN (R 4.4.0)
- gtable         0.3.6      2024-10-25 [1] CRAN (R 4.4.1)
- hardhat        1.4.0.9002 2024-12-19 [1] Github (tidymodels/hardhat@b1fe750)
- haven          2.5.4      2023-11-30 [1] CRAN (R 4.4.0)
- hms            1.1.3      2023-03-21 [1] CRAN (R 4.4.0)
- htmltools    * 0.5.8.1    2024-04-04 [1] CRAN (R 4.4.0)
- htmlwidgets    1.6.4      2023-12-06 [1] CRAN (R 4.4.0)
- httpuv         1.6.15     2024-03-26 [1] CRAN (R 4.4.0)
- httr           1.4.7      2023-08-15 [1] CRAN (R 4.4.0)
- infer        * 1.0.7      2024-03-25 [1] CRAN (R 4.4.0)
- ipred          0.9-15     2024-07-18 [1] CRAN (R 4.4.0)
- iterators      1.0.14     2022-02-05 [1] CRAN (R 4.4.0)
- janitor      * 2.2.0      2023-02-02 [1] CRAN (R 4.4.0)
- jsonlite     * 1.8.9      2024-09-20 [1] CRAN (R 4.4.1)
- kableExtra   * 1.4.0      2024-01-24 [1] CRAN (R 4.4.0)
- kernlab      * 0.9-33     2024-08-13 [1] CRAN (R 4.4.0)
- KernSmooth     2.23-24    2024-05-17 [1] CRAN (R 4.4.2)
- knitr        * 1.49       2024-11-08 [1] CRAN (R 4.4.1)
- labeling       0.4.3      2023-08-29 [1] CRAN (R 4.4.0)
- later          1.4.1      2024-11-27 [1] CRAN (R 4.4.1)
- lattice      * 0.22-6     2024-03-20 [1] CRAN (R 4.4.0)
- lava           1.8.0      2024-03-05 [1] CRAN (R 4.4.0)
- lazyeval       0.2.2      2019-03-15 [1] CRAN (R 4.4.0)
- lhs            1.2.0      2024-06-30 [1] CRAN (R 4.4.0)
- lifecycle      1.0.4      2023-11-07 [1] CRAN (R 4.4.0)
- listenv        0.9.1      2024-01-29 [1] CRAN (R 4.4.0)
- lmom           3.2        2024-09-30 [1] CRAN (R 4.4.1)
- lubridate    * 1.9.4      2024-12-08 [1] CRAN (R 4.4.1)
- magrittr       2.0.3      2022-03-30 [1] CRAN (R 4.4.0)
- MASS           7.3-61     2024-06-13 [1] CRAN (R 4.4.2)
- Matrix         1.7-1      2024-10-18 [1] CRAN (R 4.4.2)
- memoise        2.0.1      2021-11-26 [1] CRAN (R 4.4.0)
- mime           0.12       2021-09-28 [1] CRAN (R 4.4.0)
- miniUI         0.1.1.1    2018-05-18 [1] CRAN (R 4.4.0)
- minpack.lm     1.2-4      2023-09-11 [1] CRAN (R 4.4.0)
- mnormt         2.1.1      2022-09-26 [1] CRAN (R 4.4.0)
- modeldata    * 1.4.0      2024-06-19 [1] CRAN (R 4.4.0)
- ModelMetrics   1.2.2.2    2020-03-17 [1] CRAN (R 4.4.0)
- munsell        0.5.1      2024-04-01 [1] CRAN (R 4.4.0)
- mvtnorm        1.3-2      2024-11-04 [1] CRAN (R 4.4.1)
- nlme           3.1-166    2024-08-14 [1] CRAN (R 4.4.2)
- nnet           7.3-19     2023-05-03 [1] CRAN (R 4.4.2)
- nortest        1.0-4      2015-07-30 [1] CRAN (R 4.4.0)
- olsrr        * 0.6.1      2024-11-06 [1] CRAN (R 4.4.1)
- pander         0.6.5      2022-03-18 [1] CRAN (R 4.4.0)
- parallelly     1.41.0     2024-12-18 [1] CRAN (R 4.4.1)
- parsnip      * 1.2.1.9004 2024-12-19 [1] Github (tidymodels/parsnip@27df158)
- pillar         1.10.0     2024-12-17 [1] CRAN (R 4.4.1)
- pkgbuild       1.4.5      2024-10-28 [1] CRAN (R 4.4.1)
- pkgconfig      2.0.3      2019-09-22 [1] CRAN (R 4.4.0)
- pkgload        1.4.0      2024-06-28 [1] CRAN (R 4.4.0)
- plotly       * 4.10.4     2024-01-13 [1] CRAN (R 4.4.0)
- plyr           1.8.9      2023-10-02 [1] CRAN (R 4.4.0)
- pROC           1.18.5     2023-11-01 [1] CRAN (R 4.4.0)
- processx       3.8.4      2024-03-16 [1] CRAN (R 4.4.0)
- prodlim        2024.06.25 2024-06-24 [1] CRAN (R 4.4.0)
- profvis        0.4.0      2024-09-20 [1] CRAN (R 4.4.1)
- promises       1.3.2      2024-11-28 [1] CRAN (R 4.4.1)
- proxy          0.4-27     2022-06-09 [1] CRAN (R 4.4.0)
- ps             1.8.1      2024-10-28 [1] CRAN (R 4.4.1)
- psych        * 2.4.6.26   2024-06-27 [1] CRAN (R 4.4.0)
- purrr        * 1.0.2      2023-08-10 [1] CRAN (R 4.4.0)
- R6             2.5.1      2021-08-19 [1] CRAN (R 4.4.0)
- randomForest   4.7-1.2    2024-09-22 [1] CRAN (R 4.4.1)
- rappdirs       0.3.3      2021-01-31 [1] CRAN (R 4.4.0)
- RColorBrewer * 1.1-3      2022-04-03 [1] CRAN (R 4.4.0)
- Rcpp           1.0.13-1   2024-11-02 [1] CRAN (R 4.4.1)
- readr        * 2.1.5      2024-01-10 [1] CRAN (R 4.4.0)
- readxl       * 1.4.3      2023-07-06 [1] CRAN (R 4.4.0)
- recipes      * 1.1.0.9001 2024-12-19 [1] Github (tidymodels/recipes@e738967)
- remotes        2.5.0      2024-03-17 [1] CRAN (R 4.4.0)
- reshape2       1.4.4      2020-04-09 [1] CRAN (R 4.4.0)
- rlang          1.1.4      2024-06-04 [1] CRAN (R 4.4.0)
- rmarkdown    * 2.29       2024-11-04 [1] CRAN (R 4.4.1)
- robustbase     0.99-4-1   2024-09-27 [1] CRAN (R 4.4.1)
- rootSolve      1.8.2.4    2023-09-21 [1] CRAN (R 4.4.0)
- rpart          4.1.23     2023-12-05 [1] CRAN (R 4.4.2)
- rsample      * 1.2.1.9000 2024-12-19 [1] Github (tidymodels/rsample@f799dba)
- rstudioapi     0.17.1     2024-10-22 [1] CRAN (R 4.4.1)
- Rttf2pt1       1.3.12     2023-01-22 [1] CRAN (R 4.4.0)
- scales       * 1.3.0      2023-11-28 [1] CRAN (R 4.4.0)
- sessioninfo    1.2.2      2021-12-06 [1] CRAN (R 4.4.0)
- sf             1.0-19     2024-11-05 [1] CRAN (R 4.4.1)
- shiny          1.10.0     2024-12-14 [1] CRAN (R 4.4.1)
- snakecase      0.11.1     2023-08-27 [1] CRAN (R 4.4.0)
- stringi        1.8.4      2024-05-06 [1] CRAN (R 4.4.0)
- stringr      * 1.5.1      2023-11-14 [1] CRAN (R 4.4.0)
- survival       3.7-0      2024-06-05 [1] CRAN (R 4.4.2)
- svglite        2.1.3      2023-12-08 [1] CRAN (R 4.4.0)
- systemfonts    1.1.0      2024-05-15 [1] CRAN (R 4.4.0)
- terra          1.8-5      2024-12-12 [1] CRAN (R 4.4.1)
- tibble       * 3.2.1      2023-03-20 [1] CRAN (R 4.4.0)
- tidymodels   * 1.2.0      2024-03-25 [1] CRAN (R 4.4.0)
- tidyr        * 1.3.1      2024-01-24 [1] CRAN (R 4.4.0)
- tidyselect     1.2.1      2024-03-11 [1] CRAN (R 4.4.0)
- tidyverse    * 2.0.0      2023-02-22 [1] CRAN (R 4.4.0)
- timechange     0.3.0      2024-01-18 [1] CRAN (R 4.4.0)
- timeDate       4041.110   2024-09-22 [1] CRAN (R 4.4.1)
- tinytex      * 0.54       2024-11-01 [1] CRAN (R 4.4.1)
- tune         * 1.2.1.9000 2024-12-19 [1] Github (tidymodels/tune@d62199a)
- tzdb           0.4.0      2023-05-12 [1] CRAN (R 4.4.0)
- units          0.8-5      2023-11-28 [1] CRAN (R 4.4.0)
- urlchecker     1.0.1      2021-11-30 [1] CRAN (R 4.4.0)
- useful       * 1.2.6.1    2023-10-24 [1] CRAN (R 4.4.0)
- usethis        3.1.0      2024-11-26 [1] CRAN (R 4.4.1)
- vctrs          0.6.5      2023-12-01 [1] CRAN (R 4.4.0)
- viridisLite    0.4.2      2023-05-02 [1] CRAN (R 4.4.0)
- webshot      * 0.5.5      2023-06-26 [1] CRAN (R 4.4.0)
- webshot2     * 0.1.1      2023-08-11 [1] CRAN (R 4.4.0)
- websocket      1.4.2      2024-07-22 [1] CRAN (R 4.4.0)
- withr          3.0.2      2024-10-28 [1] CRAN (R 4.4.1)
- workflows    * 1.1.4.9000 2024-12-19 [1] Github (tidymodels/workflows@784d0fd)
- workflowsets * 1.1.0      2024-03-21 [1] CRAN (R 4.4.0)
- xfun           0.49       2024-10-31 [1] CRAN (R 4.4.1)
- xml2           1.3.6      2023-12-04 [1] CRAN (R 4.4.0)
- xtable         1.8-4      2019-04-21 [1] CRAN (R 4.4.0)
- yaml           2.3.10     2024-07-26 [1] CRAN (R 4.4.0)
- yardstick    * 1.3.1      2024-03-21 [1] CRAN (R 4.4.0)
+ animation    * 2.7        2021-10-07 [2] CRAN (R 4.4.0)
+ assertthat     0.2.1      2019-03-21 [2] CRAN (R 4.4.0)
+ backports      1.5.0      2024-05-23 [2] CRAN (R 4.4.0)
+ BIOMASS      * 2.1.11     2023-09-29 [2] CRAN (R 4.4.0)
+ boot           1.3-31     2024-08-28 [2] CRAN (R 4.4.1)
+ broom        * 1.0.7      2024-09-26 [2] CRAN (R 4.4.1)
+ cachem         1.1.0      2024-05-16 [2] CRAN (R 4.4.0)
+ car            3.1-3      2024-09-27 [2] CRAN (R 4.4.1)
+ carData        3.0-5      2022-01-06 [2] CRAN (R 4.4.0)
+ caret        * 7.0-1      2024-12-10 [2] CRAN (R 4.4.2)
+ cellranger     1.1.0      2016-07-27 [2] CRAN (R 4.4.0)
+ chromote       0.3.1      2024-08-30 [2] CRAN (R 4.4.1)
+ class          7.3-22     2023-05-03 [2] CRAN (R 4.4.0)
+ classInt       0.4-10     2023-09-05 [2] CRAN (R 4.4.0)
+ cli            3.6.3      2024-06-21 [2] CRAN (R 4.4.0)
+ codetools      0.2-20     2024-03-31 [2] CRAN (R 4.4.0)
+ colorspace     2.1-1      2024-07-26 [2] CRAN (R 4.4.1)
+ CoprManager    0.5.7      2024-10-31 [4] local
+ data.table     1.16.4     2024-12-06 [2] CRAN (R 4.4.2)
+ dataMaid     * 1.4.1      2021-10-08 [2] CRAN (R 4.4.1)
+ DBI            1.2.3      2024-06-02 [2] CRAN (R 4.4.0)
+ DEoptimR       1.1-3-1    2024-11-23 [2] CRAN (R 4.4.2)
+ DescTools    * 0.99.58    2024-11-08 [2] CRAN (R 4.4.1)
+ devtools       2.4.5      2022-10-11 [2] CRAN (R 4.4.0)
+ dials        * 1.3.0      2024-07-30 [2] CRAN (R 4.4.1)
+ DiceDesign     1.10       2023-12-07 [2] CRAN (R 4.4.0)
+ digest         0.6.37     2024-08-19 [2] CRAN (R 4.4.1)
+ dplyr        * 1.1.4      2023-11-17 [2] CRAN (R 4.4.0)
+ e1071          1.7-16     2024-09-16 [2] CRAN (R 4.4.1)
+ easypackages   0.1.0      2016-12-05 [2] CRAN (R 4.4.0)
+ ellipsis       0.3.2      2021-04-29 [2] CRAN (R 4.4.0)
+ evaluate       1.0.1      2024-10-10 [2] CRAN (R 4.4.1)
+ Exact          3.3        2024-07-21 [2] CRAN (R 4.4.1)
+ expm           1.0-0      2024-08-19 [2] CRAN (R 4.4.1)
+ extrafont    * 0.19       2023-01-18 [2] CRAN (R 4.4.0)
+ extrafontdb    1.0        2012-06-11 [2] CRAN (R 4.4.0)
+ farver         2.1.2      2024-05-13 [2] CRAN (R 4.4.0)
+ fastmap        1.2.0      2024-05-15 [2] CRAN (R 4.4.0)
+ forcats      * 1.0.0      2023-01-29 [2] CRAN (R 4.4.0)
+ foreach        1.5.2      2022-02-02 [2] CRAN (R 4.4.0)
+ Formula        1.2-5      2023-02-24 [2] CRAN (R 4.4.0)
+ fs             1.6.5      2024-10-30 [2] CRAN (R 4.4.1)
+ furrr          0.3.1      2022-08-15 [2] CRAN (R 4.4.0)
+ future         1.34.0     2024-07-29 [2] CRAN (R 4.4.1)
+ future.apply   1.11.3     2024-10-27 [2] CRAN (R 4.4.1)
+ generics       0.1.3      2022-07-05 [2] CRAN (R 4.4.0)
+ ggplot2      * 3.5.1      2024-04-23 [2] CRAN (R 4.4.0)
+ gld            2.6.6      2022-10-23 [2] CRAN (R 4.4.0)
+ globals        0.16.3     2024-03-08 [2] CRAN (R 4.4.0)
+ glue           1.8.0      2024-09-30 [2] CRAN (R 4.4.1)
+ goftest        1.2-3      2021-10-07 [2] CRAN (R 4.4.0)
+ gower          1.0.2      2024-12-17 [2] CRAN (R 4.4.2)
+ GPfit          1.0-8      2019-02-08 [2] CRAN (R 4.4.0)
+ gridExtra      2.3        2017-09-09 [2] CRAN (R 4.4.0)
+ gtable         0.3.6      2024-10-25 [2] CRAN (R 4.4.1)
+ hardhat        1.4.0      2024-06-02 [2] CRAN (R 4.4.0)
+ haven          2.5.4      2023-11-30 [2] CRAN (R 4.4.0)
+ hms            1.1.3      2023-03-21 [2] CRAN (R 4.4.0)
+ htmltools    * 0.5.8.1    2024-04-04 [2] CRAN (R 4.4.0)
+ htmlwidgets    1.6.4      2023-12-06 [2] CRAN (R 4.4.0)
+ httpuv         1.6.15     2024-03-26 [2] CRAN (R 4.4.0)
+ httr           1.4.7      2023-08-15 [2] CRAN (R 4.4.0)
+ infer        * 1.0.7      2024-03-25 [2] CRAN (R 4.4.0)
+ ipred          0.9-15     2024-07-18 [2] CRAN (R 4.4.1)
+ iterators      1.0.14     2022-02-05 [2] CRAN (R 4.4.0)
+ janitor      * 2.2.0      2023-02-02 [2] CRAN (R 4.4.0)
+ jsonlite     * 1.8.9      2024-09-20 [2] CRAN (R 4.4.1)
+ kableExtra   * 1.4.0      2024-01-24 [2] CRAN (R 4.4.0)
+ kernlab      * 0.9-33     2024-08-13 [2] CRAN (R 4.4.1)
+ KernSmooth     2.23-24    2024-05-17 [2] CRAN (R 4.4.0)
+ knitr        * 1.49       2024-11-08 [2] CRAN (R 4.4.1)
+ labeling       0.4.3      2023-08-29 [2] CRAN (R 4.4.0)
+ later          1.4.1      2024-11-27 [2] CRAN (R 4.4.2)
+ lattice      * 0.22-6     2024-03-20 [2] CRAN (R 4.4.0)
+ lava           1.8.0      2024-03-05 [2] CRAN (R 4.4.0)
+ lazyeval       0.2.2      2019-03-15 [2] CRAN (R 4.4.0)
+ lhs            1.2.0      2024-06-30 [2] CRAN (R 4.4.1)
+ lifecycle      1.0.4      2023-11-07 [2] CRAN (R 4.4.0)
+ listenv        0.9.1      2024-01-29 [2] CRAN (R 4.4.0)
+ lmom           3.2        2024-09-30 [2] CRAN (R 4.4.1)
+ lubridate    * 1.9.4      2024-12-08 [2] CRAN (R 4.4.2)
+ magrittr       2.0.3      2022-03-30 [2] CRAN (R 4.4.0)
+ MASS           7.3-61     2024-06-13 [2] CRAN (R 4.4.0)
+ Matrix         1.7-1      2024-10-18 [2] CRAN (R 4.4.1)
+ memoise        2.0.1      2021-11-26 [2] CRAN (R 4.4.0)
+ mime           0.12       2021-09-28 [2] CRAN (R 4.4.0)
+ miniUI         0.1.1.1    2018-05-18 [2] CRAN (R 4.4.0)
+ minpack.lm     1.2-4      2023-09-11 [2] CRAN (R 4.4.0)
+ mnormt         2.1.1      2022-09-26 [2] CRAN (R 4.4.0)
+ modeldata    * 1.4.0      2024-06-19 [2] CRAN (R 4.4.0)
+ ModelMetrics   1.2.2.2    2020-03-17 [2] CRAN (R 4.4.0)
+ munsell        0.5.1      2024-04-01 [2] CRAN (R 4.4.0)
+ mvtnorm        1.3-2      2024-11-04 [2] CRAN (R 4.4.1)
+ nlme           3.1-166    2024-08-14 [2] CRAN (R 4.4.1)
+ nnet           7.3-19     2023-05-03 [2] CRAN (R 4.4.0)
+ nortest        1.0-4      2015-07-30 [2] CRAN (R 4.4.0)
+ olsrr        * 0.6.1      2024-11-06 [2] CRAN (R 4.4.1)
+ pander         0.6.5      2022-03-18 [2] CRAN (R 4.4.0)
+ parallelly     1.41.0     2024-12-18 [2] CRAN (R 4.4.2)
+ parsnip      * 1.2.1      2024-03-22 [2] CRAN (R 4.4.0)
+ pillar         1.10.0     2024-12-17 [2] CRAN (R 4.4.2)
+ pkgbuild       1.4.5      2024-10-28 [2] CRAN (R 4.4.1)
+ pkgconfig      2.0.3      2019-09-22 [2] CRAN (R 4.4.0)
+ pkgload        1.4.0      2024-06-28 [2] CRAN (R 4.4.1)
+ plotly       * 4.10.4     2024-01-13 [2] CRAN (R 4.4.0)
+ plyr           1.8.9      2023-10-02 [2] CRAN (R 4.4.0)
+ pROC           1.18.5     2023-11-01 [2] CRAN (R 4.4.0)
+ processx       3.8.4      2024-03-16 [2] CRAN (R 4.4.0)
+ prodlim        2024.06.25 2024-06-24 [2] CRAN (R 4.4.0)
+ profvis        0.4.0      2024-09-20 [2] CRAN (R 4.4.1)
+ promises       1.3.2      2024-11-28 [2] CRAN (R 4.4.2)
+ proxy          0.4-27     2022-06-09 [2] CRAN (R 4.4.0)
+ ps             1.8.1      2024-10-28 [2] CRAN (R 4.4.1)
+ psych        * 2.4.6.26   2024-06-27 [2] CRAN (R 4.4.1)
+ purrr        * 1.0.2      2023-08-10 [2] CRAN (R 4.4.0)
+ R6             2.5.1      2021-08-19 [2] CRAN (R 4.4.0)
+ randomForest   4.7-1.2    2024-09-22 [2] CRAN (R 4.4.1)
+ rappdirs       0.3.3      2021-01-31 [2] CRAN (R 4.4.1)
+ RColorBrewer * 1.1-3      2022-04-03 [2] CRAN (R 4.4.0)
+ Rcpp           1.0.13-1   2024-11-02 [2] CRAN (R 4.4.1)
+ readr        * 2.1.5      2024-01-10 [2] CRAN (R 4.4.0)
+ readxl       * 1.4.3      2023-07-06 [2] CRAN (R 4.4.0)
+ recipes      * 1.1.0      2024-07-04 [2] CRAN (R 4.4.1)
+ remotes        2.5.0      2024-03-17 [2] CRAN (R 4.4.0)
+ reshape2       1.4.4      2020-04-09 [2] CRAN (R 4.4.0)
+ rlang          1.1.4      2024-06-04 [2] CRAN (R 4.4.0)
+ rmarkdown    * 2.29       2024-11-04 [1] CRAN (R 4.4.2)
+ robustbase     0.99-4-1   2024-09-27 [2] CRAN (R 4.4.1)
+ rootSolve      1.8.2.4    2023-09-21 [2] CRAN (R 4.4.0)
+ rpart          4.1.23     2023-12-05 [2] CRAN (R 4.4.0)
+ rsample      * 1.2.1      2024-03-25 [2] CRAN (R 4.4.0)
+ rstudioapi     0.17.1     2024-10-22 [2] CRAN (R 4.4.1)
+ Rttf2pt1       1.3.12     2023-01-22 [2] CRAN (R 4.4.0)
+ scales       * 1.3.0      2023-11-28 [2] CRAN (R 4.4.0)
+ sessioninfo    1.2.2      2021-12-06 [2] CRAN (R 4.4.0)
+ sf             1.0-19     2024-11-05 [2] CRAN (R 4.4.2)
+ shiny          1.10.0     2024-12-14 [2] CRAN (R 4.4.2)
+ snakecase      0.11.1     2023-08-27 [2] CRAN (R 4.4.0)
+ stringi        1.8.4      2024-05-06 [2] CRAN (R 4.4.0)
+ stringr      * 1.5.1      2023-11-14 [2] CRAN (R 4.4.0)
+ survival       3.8-3      2024-12-17 [2] CRAN (R 4.4.2)
+ svglite        2.1.3      2023-12-08 [2] CRAN (R 4.4.0)
+ systemfonts    1.1.0      2024-05-15 [2] CRAN (R 4.4.0)
+ terra          1.8-5      2024-12-12 [2] CRAN (R 4.4.2)
+ tibble       * 3.2.1      2023-03-20 [2] CRAN (R 4.4.0)
+ tidymodels   * 1.2.0      2024-03-25 [2] CRAN (R 4.4.0)
+ tidyr        * 1.3.1      2024-01-24 [2] CRAN (R 4.4.0)
+ tidyselect     1.2.1      2024-03-11 [2] CRAN (R 4.4.0)
+ tidyverse    * 2.0.0      2023-02-22 [2] CRAN (R 4.4.0)
+ timechange     0.3.0      2024-01-18 [2] CRAN (R 4.4.1)
+ timeDate       4041.110   2024-09-22 [2] CRAN (R 4.4.1)
+ tinytex      * 0.54       2024-11-01 [2] CRAN (R 4.4.1)
+ tune         * 1.2.1      2024-04-18 [2] CRAN (R 4.4.0)
+ tzdb           0.4.0      2023-05-12 [2] CRAN (R 4.4.0)
+ units          0.8-5      2023-11-28 [2] CRAN (R 4.4.0)
+ urlchecker     1.0.1      2021-11-30 [2] CRAN (R 4.4.0)
+ useful       * 1.2.6.1    2023-10-24 [2] CRAN (R 4.4.0)
+ usethis        3.1.0      2024-11-26 [2] CRAN (R 4.4.2)
+ vctrs          0.6.5      2023-12-01 [2] CRAN (R 4.4.0)
+ viridisLite    0.4.2      2023-05-02 [2] CRAN (R 4.4.0)
+ webshot      * 0.5.5      2023-06-26 [2] CRAN (R 4.4.0)
+ webshot2     * 0.1.1      2023-08-11 [2] CRAN (R 4.4.0)
+ websocket      1.4.2      2024-07-22 [2] CRAN (R 4.4.1)
+ withr          3.0.2      2024-10-28 [2] CRAN (R 4.4.1)
+ workflows    * 1.1.4      2024-02-19 [2] CRAN (R 4.4.0)
+ workflowsets * 1.1.0      2024-03-21 [2] CRAN (R 4.4.0)
+ xfun           0.49       2024-10-31 [2] CRAN (R 4.4.1)
+ xml2           1.3.6      2023-12-04 [2] CRAN (R 4.4.0)
+ xtable         1.8-4      2019-04-21 [2] CRAN (R 4.4.0)
+ yaml           2.3.10     2024-07-26 [2] CRAN (R 4.4.1)
+ yardstick    * 1.3.1      2024-03-21 [2] CRAN (R 4.4.0)
 
- [1] /Library/Frameworks/R.framework/Versions/4.4-arm64/Resources/library
+ [1] /home/seamus/R/x86_64-redhat-linux-gnu-library/4.4
+ [2] /usr/local/lib/R/library
+ [3] /usr/lib64/R/library
+ [4] /usr/share/R/library
 
 ──────────────────────────────────────────────────────────────────────────────
 ```
@@ -583,47 +601,69 @@ Sys.getenv()
 
 ::: {.cell-output .cell-output-stdout}
 ```         
-__CF_USER_TEXT_ENCODING
-                        0x1F5:0x0:0x52
-__CFBundleIdentifier    com.rstudio.desktop
+CHROME_DESKTOP          RStudio.desktop
 CLICOLOR_FORCE          1
-COMMAND_MODE            unix2003
-DENO_DOM_PLUGIN         /Applications/quarto/bin/tools/aarch64/deno_dom/libplugin.dylib
+DBUS_SESSION_BUS_ADDRESS
+                        unix:path=/run/user/1000/bus
+DEBUGINFOD_IMA_CERT_PATH
+                        /etc/keys/ima:
+DEBUGINFOD_URLS         https://debuginfod.fedoraproject.org/
+DENO_DOM_PLUGIN         /usr/libexec/quarto/bin/tools/x86_64/deno_dom/libplugin.so
 DENO_NO_UPDATE_CHECK    1
 DENO_TLS_CA_STORE       system,mozilla
-DISPLAY                 /private/tmp/com.apple.launchd.5Pz0Nqncwr/org.xquartz:0
-DYLD_FALLBACK_LIBRARY_PATH
-                        /Library/Frameworks/R.framework/Resources/lib:/Library/Java/JavaVirtualMachines/jdk-11.0.18+10/Contents/Home/lib/server
-EDITOR                  vi
-GDAL_DATA               /Library/Frameworks/R.framework/Versions/4.4-arm64/Resources/library/sf/gdal
+DESKTOP_SESSION         gnome
+DISPLAY                 :0
+EARTHENGINE_ENV         ./
+EARTHENGINE_PYTHON      ./bin/python3
+EDITOR                  /usr/bin/nano
+GDK_BACKEND             x11
+GDM_LANG                en_CA.UTF-8
+GDMSESSION              gnome
+GIO_LAUNCHED_DESKTOP_FILE
+                        /usr/share/applications/rstudio.desktop
+GIO_LAUNCHED_DESKTOP_FILE_PID
+                        11160
 GIT_ASKPASS             rpostback-askpass
-HOME                    /Users/seamus
-LANG                    en_US.UTF-8
-LC_CTYPE                en_US.UTF-8
+GNOME_SETUP_DISPLAY     :1
+HISTCONTROL             ignoredups
+HISTSIZE                1000
+HOME                    /home/seamus
+HOSTNAME                fedora
+INVOCATION_ID           562eb973fc09416dae9f796e5532a7d5
+JOURNAL_STREAM          9:114154
+LANG                    en_CA.UTF-8
+LD_LIBRARY_PATH         /usr/lib64/R/lib:/usr/lib/jvm/jre/lib/server:/usr/lib64/R/lib:/usr/lib/jvm/jre/lib/server
+LESSOPEN                ||/usr/bin/lesspipe.sh %s
 LN_S                    ln -s
 LOGNAME                 seamus
+MAIL                    /var/spool/mail/seamus
 MAKE                    make
-MallocNanoZone          0
+MANAGERPID              2018
+MEMORY_PRESSURE_WATCH   /sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/dbus-:1.2-org.gnome.Nautilus@2.service/memory.pressure
+MEMORY_PRESSURE_WRITE   c29tZSAyMDAwMDAgMjAwMDAwMAA=
+MOZ_GMP_PATH            /usr/lib64/mozilla/plugins/gmp-gmpopenh264/system-installed
 MPLENGINE               tkAgg
+NO_AT_BRIDGE            1
 ORIGINAL_XDG_CURRENT_DESKTOP
-                        undefined
+                        GNOME
 PAGER                   /usr/bin/less
-PATH                    /opt/local/bin:/opt/local/sbin:/usr/local/bin:/System/Cryptexes/App/usr/bin:/usr/bin:/bin:/usr/sbin:/sbin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/local/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/bin:/var/run/com.apple.security.cryptexd/codex.system/bootstrap/usr/appleinternal/bin:/opt/X11/bin:/Library/Apple/usr/bin:/Library/TeX/texbin:/Applications/quarto/bin:/usr/texbin:/Applications/RStudio.app/Contents/Resources/app/bin/postback
+PATH                    /home/seamus/.local/bin:/home/seamus/bin:/usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/usr/libexec/quarto/bin:/usr/libexec/rstudio/bin/postback
 PKGLOAD_PARENT_TEMPDIR
-                        /var/folders/_t/0yt99n3d0s1c1hnx40n3g9gw0000gn/T//RtmpyjL8tY
-PWD                     /Users/seamus/repos/monte-carlo-trees
+                        /tmp/RtmpWDvlwY
+PWD                     /home/seamus/repos/monte-carlo-trees
 PYTHONIOENCODING        utf-8
-QUARTO_BIN_PATH         /Applications/quarto/bin
+QT_IM_MODULE            ibus
+QUARTO_BIN_PATH         /usr/libexec/quarto/bin
 QUARTO_CROSSREF_INDEX_PATH
-                        /Users/seamus/repos/monte-carlo-trees/.Rproj.user/E2AFB3CC/quarto-crossref/C4D782C2
-QUARTO_DENO             /Applications/quarto/bin/tools/aarch64/deno
+                        /home/seamus/repos/monte-carlo-trees/.Rproj.user/4BF3B1F2/quarto-crossref/48715372
+QUARTO_DENO             /usr/libexec/quarto/bin/tools/x86_64/deno
 QUARTO_DOCUMENT_PATH    .
-QUARTO_PROJECT_ROOT     /Users/seamus/repos/monte-carlo-trees
-QUARTO_RENDER_TOKEN     e067f94f-80d6-4457-83c0-dc524bd2c9da
-QUARTO_ROOT             /
-QUARTO_SHARE_PATH       /Applications/quarto/share
+QUARTO_PROJECT_ROOT     /home/seamus/repos/monte-carlo-trees
+QUARTO_RENDER_TOKEN     13596b09-8c33-41fa-a5a5-63faa8928d55
+QUARTO_ROOT             /usr
+QUARTO_SHARE_PATH       /usr/libexec/quarto/share
 R_ARCH                  
-R_BROWSER               /usr/bin/open
+R_BROWSER               /usr/bin/xdg-open
 R_BZIPCMD               /usr/bin/bzip2
 R_CLI_HAS_HYPERLINK_IDE_HELP
                         true
@@ -631,59 +671,68 @@ R_CLI_HAS_HYPERLINK_IDE_RUN
                         true
 R_CLI_HAS_HYPERLINK_IDE_VIGNETTE
                         true
-R_DOC_DIR               /Library/Frameworks/R.framework/Resources/doc
+R_DOC_DIR               /usr/share/doc/R
 R_GZIPCMD               /usr/bin/gzip
-R_HOME                  /Library/Frameworks/R.framework/Resources
-R_INCLUDE_DIR           /Library/Frameworks/R.framework/Resources/include
-R_LIBS_SITE             /Library/Frameworks/R.framework/Resources/site-library
-R_LIBS_USER             /Users/seamus/Library/R/arm64/4.4/library
+R_HOME                  /usr/lib64/R
+R_INCLUDE_DIR           /usr/include/R
+R_LIBS_SITE             /usr/local/lib/R/site-library:/usr/local/lib/R/library:/usr/lib64/R/library:/usr/share/R/library
+R_LIBS_USER             /home/seamus/R/x86_64-redhat-linux-gnu-library/4.4
 R_PAPERSIZE             a4
 R_PAPERSIZE_USER        a4
-R_PDFVIEWER             /usr/bin/open
-R_PLATFORM              aarch64-apple-darwin20
-R_PRINTCMD              lpr
-R_QPDF                  /Library/Frameworks/R.framework/Resources/bin/qpdf
+R_PDFVIEWER             /usr/bin/xdg-open
+R_PLATFORM              x86_64-redhat-linux-gnu
+R_PRINTCMD              
 R_RD4PDF                times,inconsolata,hyper
 R_RUNTIME               
-R_SESSION_TMPDIR        /var/folders/_t/0yt99n3d0s1c1hnx40n3g9gw0000gn/T//Rtmpf3KXev
-R_SHARE_DIR             /Library/Frameworks/R.framework/Resources/share
-R_STRIP_SHARED_LIB      strip -x
-R_STRIP_STATIC_LIB      strip -S
-R_TEXI2DVICMD           /opt/R/arm64/bin/texi2dvi
+R_SESSION_TMPDIR        /tmp/RtmpWDvlwY
+R_SHARE_DIR             /usr/share/R
+R_STRIP_SHARED_LIB      strip --strip-unneeded
+R_STRIP_STATIC_LIB      strip --strip-debug
+R_TEXI2DVICMD           /usr/bin/texi2dvi
 R_UNZIPCMD              /usr/bin/unzip
 R_ZIPCMD                /usr/bin/zip
+RETICULATE_MINICONDA_ENABLED
+                        
 RMARKDOWN_MATHJAX_PATH
-                        /Applications/RStudio.app/Contents/Resources/app/resources/mathjax-27
+                        /usr/libexec/rstudio/resources/mathjax-27
 RS_LOG_LEVEL            WARN
-RS_RPOSTBACK_PATH       /Applications/RStudio.app/Contents/Resources/app/bin/rpostback
-RS_SHARED_SECRET        858bd003-fc5f-45b7-adc1-e8001c579d6d
+RS_RPOSTBACK_PATH       /usr/libexec/rstudio/bin/rpostback
+RS_SHARED_SECRET        be264275-5db5-405a-8d12-faee7fff9e7e
 RSTUDIO                 1
 RSTUDIO_CHILD_PROCESS_PANE
                         job
 RSTUDIO_CLI_HYPERLINKS
                         true
 RSTUDIO_CONSOLE_COLOR   256
-RSTUDIO_CONSOLE_WIDTH   128
-RSTUDIO_DESKTOP_EXE     /Applications/RStudio.app/Contents/MacOS/RStudio
-RSTUDIO_FALLBACK_LIBRARY_PATH
-                        /var/folders/_t/0yt99n3d0s1c1hnx40n3g9gw0000gn/T/rstudio-fallback-library-path-1007054836
-RSTUDIO_PANDOC          /Applications/RStudio.app/Contents/Resources/app/quarto/bin/tools/aarch64
+RSTUDIO_CONSOLE_WIDTH   99
+RSTUDIO_DESKTOP_EXE     /usr/libexec/rstudio/rstudio
+RSTUDIO_PANDOC          /usr/libexec/rstudio/bin/pandoc
 RSTUDIO_PROGRAM_MODE    desktop
-RSTUDIO_SESSION_PID     5799
-RSTUDIO_SESSION_PORT    46267
+RSTUDIO_SESSION_PID     12272
+RSTUDIO_SESSION_PORT    21527
 RSTUDIO_USER_IDENTITY   seamus
 SED                     /usr/bin/sed
-SHELL                   /bin/zsh
+SESSION_MANAGER         local/unix:@/tmp/.ICE-unix/2215,unix/unix:/tmp/.ICE-unix/2215
+SHELL                   /bin/bash
 SHLVL                   1
-SSH_ASKPASS             rpostback-askpass
-SSH_AUTH_SOCK           /private/tmp/com.apple.launchd.ovfFYkKyDC/Listeners
-TAR                     /usr/bin/tar
+SSH_AUTH_SOCK           /run/user/1000/keyring/ssh
+SYSTEMD_EXEC_PID        9540
+TAR                     /usr/bin/gtar
 TERM                    xterm-256color
-TMPDIR                  /var/folders/_t/0yt99n3d0s1c1hnx40n3g9gw0000gn/T/
 TZDIR                   /usr/share/zoneinfo
 USER                    seamus
-XPC_FLAGS               0x0
-XPC_SERVICE_NAME        0
+USERNAME                seamus
+WAYLAND_DISPLAY         wayland-0
+XAUTHORITY              /run/user/1000/.mutter-Xwaylandauth.X2XWY2
+XDG_CURRENT_DESKTOP     GNOME
+XDG_DATA_DIRS           /home/seamus/.local/share/flatpak/exports/share:/var/lib/flatpak/exports/share:/usr/local/share/:/usr/share/
+XDG_MENU_PREFIX         gnome-
+XDG_RUNTIME_DIR         /run/user/1000
+XDG_SESSION_CLASS       user
+XDG_SESSION_DESKTOP     gnome
+XDG_SESSION_TYPE        wayland
+XMODIFIERS              @im=ibus
+ZOTERO_API              YLGf46K04lL7uCAcolJ6V62G
 ```
 :::
 
@@ -693,7 +742,10 @@ XPC_SERVICE_NAME        0
 
 ::: {.cell-output .cell-output-stdout}
 ```         
-[1] "/Library/Frameworks/R.framework/Versions/4.4-arm64/Resources/library"
+[1] "/home/seamus/R/x86_64-redhat-linux-gnu-library/4.4"
+[2] "/usr/local/lib/R/library"                          
+[3] "/usr/lib64/R/library"                              
+[4] "/usr/share/R/library"                              
 ```
 :::
 :::
@@ -701,7 +753,7 @@ XPC_SERVICE_NAME        0
 #### Appendix I: Rapid literature review of Monte Carlo methods in REDD+
 
 | **Parameter**          | **Description**                                                                             |
-|------------------------|---------------------------------------------------------------------------------------------|
+|--------------------|----------------------------------------------------|
 | **Keywords**           | Monte Carlo simulations                                                                     |
 |                        | Biomass estimation                                                                          |
 |                        | Carbon stock uncertainty                                                                    |
@@ -722,21 +774,21 @@ XPC_SERVICE_NAME        0
 
 : Table 3: Search parameters used in a review of Monte Carlo tools in REDD+ reporting.
 
-| **REDD+ scheme**[^readme-1] | **Monte Carlo applied**                    | **Region**                 | **Key Findings**                                                                                                  | **Ref**         |
-|-----------------------------|--------------------------------------------|----------------------------|-------------------------------------------------------------------------------------------------------------------|-----------------|
-| ADD                         | Uncertainty of SAAB estimate               | Rondônia, Brazil           | Estimated ± 20% measurement error in SAAB using Monte Carlo simulations; emphasized large trees’ role in biomass. | @brown1995a     |
-| ADD                         | AGB Uncertainty                            | Kenya, Mozambique          | Assessed mixed-effects models in estimating mangrove biomass.                                                     | @cohen2013a     |
-| ADD                         | Blanket uncertainty propagation            | Ghana                      | AGB prediction error \>20%; addressed error propagation from trees to pixels in remote sensing.                   | @chen2015b      |
-| ADD                         | Plot-based uncertainty                     | New Zealand                | Cross-plot variance greatest magnitude of uncertainty                                                             | @holdaway2014a  |
-| JNR                         | Multi-scale AGB uncertainty modeling       | Minnesota, USA             | Cross-scale tests showing effects of spatial resolution on AGB uncertainty.                                       | @chen2016a      |
-| NA                          | Allometric uncertainty modeling            | Panama                     | Allometric models identified as largest source of biomass estimation error.                                       | @chave2004error |
-| ADD                         | Sampling and allometric uncertainty        | Tapajos Nat Forest, Brazil | Significance of allometric models on uncertainty of root biomass, 95% CI, 21 plots.                               | @keller2001a    |
-| ADD                         | Uncertainty of volume estimates            | Santa Catarina, Brazil     | Negligible effects of residual uncertainty on large-area estimates                                                | @mcroberts2015a |
-| NA                          | Uncertainty metrics in model selection     | Oregon, USA                | Uncertainty estimates call for local validation or new local model development                                    | @melson2011a    |
-| ADD                         | AGB model uncertainty                      | French Guiana              | AGB sub-model errors dominate uncertainty; height and wood-specific gravity errors are minor but can cause bias.  | @molto2013a     |
-| IFM                         | Emission factor uncertainty                | Central Africa             | Model selection is the largest error source (40%); weighting models reduces uncertainty in emission factors.      | @picard2015a    |
-| NA                          | Uncertainty in ecosystem nutrient estimate | New Hampshire, USA         | Identified 8% uncertainty in nitrogen budgets, mainly from plot variability (6%) and allometric errors (5%).      | @yanai2010a     |
+| **REDD+ scheme**[^monte-carlo-trees.html-1] | **Monte Carlo applied**                    | **Region**                 | **Key Findings**                                                                                                  | **Ref**         |
+|---------------|---------------|---------------|---------------|---------------|
+| ADD                                         | Uncertainty of SAAB estimate               | Rondônia, Brazil           | Estimated ± 20% measurement error in SAAB using Monte Carlo simulations; emphasized large trees’ role in biomass. | @brown1995a     |
+| ADD                                         | AGB Uncertainty                            | Kenya, Mozambique          | Assessed mixed-effects models in estimating mangrove biomass.                                                     | @cohen2013a     |
+| ADD                                         | Blanket uncertainty propagation            | Ghana                      | AGB prediction error \>20%; addressed error propagation from trees to pixels in remote sensing.                   | @chen2015b      |
+| ADD                                         | Plot-based uncertainty                     | New Zealand                | Cross-plot variance greatest magnitude of uncertainty                                                             | @holdaway2014a  |
+| JNR                                         | Multi-scale AGB uncertainty modeling       | Minnesota, USA             | Cross-scale tests showing effects of spatial resolution on AGB uncertainty.                                       | @chen2016a      |
+| NA                                          | Allometric uncertainty modeling            | Panama                     | Allometric models identified as largest source of biomass estimation error.                                       | @chave2004error |
+| ADD                                         | Sampling and allometric uncertainty        | Tapajos Nat Forest, Brazil | Significance of allometric models on uncertainty of root biomass, 95% CI, 21 plots.                               | @keller2001a    |
+| ADD                                         | Uncertainty of volume estimates            | Santa Catarina, Brazil     | Negligible effects of residual uncertainty on large-area estimates                                                | @mcroberts2015a |
+| NA                                          | Uncertainty metrics in model selection     | Oregon, USA                | Uncertainty estimates call for local validation or new local model development                                    | @melson2011a    |
+| ADD                                         | AGB model uncertainty                      | French Guiana              | AGB sub-model errors dominate uncertainty; height and wood-specific gravity errors are minor but can cause bias.  | @molto2013a     |
+| IFM                                         | Emission factor uncertainty                | Central Africa             | Model selection is the largest error source (40%); weighting models reduces uncertainty in emission factors.      | @picard2015a    |
+| NA                                          | Uncertainty in ecosystem nutrient estimate | New Hampshire, USA         | Identified 8% uncertainty in nitrogen budgets, mainly from plot variability (6%) and allometric errors (5%).      | @yanai2010a     |
 
 : Table 4: Results of a review of literature on Monte Carlo methodologies in REDD+ projects.
 
-[^readme-1]: ADD: Avoided Deforestation and Degradation, JNR: Jurisdictional & Nested REDD+, IFM: Improved Forest Management
+[^monte-carlo-trees.html-1]: ADD: Avoided Deforestation and Degradation, JNR: Jurisdictional & Nested REDD+, IFM: Improved Forest Management
