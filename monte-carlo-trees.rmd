@@ -74,11 +74,7 @@ div.column {
 
 ## Introduction
 
-The ART-TREES Standard V2.01 mandates specific methodologies for calculating and
-reporting uncertainty estimates associated with emission factors and activity
-data within jurisdictional and nested REDD+ projects. To strengthen compliance,
-the ART-TREES project team produced the following report and capacity building
-resources.
+The ART-TREES Standard V2.01 mandates specific methodologies for calculating and reporting uncertainty estimates associated with emission factors and activity data within jurisdictional and nested REDD+ projects. To strengthen compliance, the ART-TREES project team produced the following report and capacity building resources.
 
 ## Scope of Work
 
