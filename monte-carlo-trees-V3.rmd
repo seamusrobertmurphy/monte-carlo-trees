@@ -1,5 +1,5 @@
 ---
-title: "Replication in R of SimVoi's Monte Carlo Simulations of Guyana's REDD+ Uncertainty Esimates"
+title: "Review of SimVoi's Monte Carlo Simulations of Guyana's REDD+ Uncertainty Esimates"
 date: 2024-03-24
 output: 
   pdf_document:
