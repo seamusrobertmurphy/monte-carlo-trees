@@ -5,7 +5,7 @@ author:
     orcid: 0000-0002-1792-0351
     email: seamusrobertmurphy@gmail.com
     url: https://scholar.google.com/citations?hl=en&user=jDGq9I4AAAAJ
-date: 2026-11-27
+date: 2024-12-19
 bibliography: references.bib
 csl: apa.csl
 crossref:
@@ -44,46 +44,47 @@ ggplot2::theme_set(ggplot2::theme_minimal(base_size = 11))
 
 ## Introduction
 
-In June 2026, the Board of Architecture for REDD+ Transactions (ART) approved version 3.0 of The REDD+ Environmental Excellence Standard, known as TREES [@art2026trees]. REDD+ is the reduction of emissions from deforestation and forest degradation. TREES required each Participant, a national or subnational jurisdiction reporting to ART, to propagate the errors in its activity data and emission factors by Monte Carlo simulation. Activity data were the hectares deforested each year, and emission factors were the tonnes of carbon dioxide equivalent (tCO~2~e) released per hectare. A Monte Carlo simulation drew each input many times from its probability distribution and recomputed the emission reductions with every draw. The spread of those results set an uncertainty deduction from the credits issued.
+In August 2021, the Board of Architecture for REDD+ Transactions (ART) approved version 2.0 of The REDD+ Environmental Excellence Standard, known as TREES [@art2021trees]. REDD+ is the reduction of emissions from deforestation and forest degradation. TREES required each Participant, a national or subnational jurisdiction reporting to ART, to propagate the errors in its activity data and emission factors by Monte Carlo simulation. Activity data were the hectares deforested each year, and emission factors were the tonnes of carbon dioxide equivalent (tCO~2~e) released per hectare. A Monte Carlo simulation drew each input many times from its probability distribution and recomputed the emission reductions with every draw. The spread of those results set an uncertainty deduction from the credits issued.
 
 ## Scope of work
 
-This report first set out the TREES 3.0 rules for uncertainty and summarised what published Monte Carlo studies of forest biomass had found. It then worked the calculation through in six steps, as R code run on open data (@tbl-steps). The emission factor came from a 1-hectare tree census in Virginia, United States, and the activity data from a published sample of a land change map. These inputs were illustrative, so the results showed the method and described no jurisdiction. Model and allometric errors, which TREES left out of the deduction, were tested separately by cross-validation.
+This report first set out the TREES 2.0 rules for uncertainty and summarised what published Monte Carlo studies of forest biomass had found. It then worked the calculation through in six steps, as R code run on open data (@tbl-steps). The emission factor came from a 1-hectare tree census in Virginia, United States, and the activity data from a published sample of a land change map. These inputs were illustrative, so the results showed the method and described no jurisdiction. Model and allometric errors, which TREES left out of the deduction, were tested separately by cross-validation.
 
 ## Registry requirements
 
-Section 8 of TREES 3.0 set the rules for uncertainty [@art2026trees, p. 58]. It stated that "uncertainty shall be quantified in terms of the half-width of the 90% confidence interval as a percentage of the estimated emissions". It also stated that "Monte Carlo simulations shall use the 90% confidence interval and a simulation n of 10,000". The half-width was half the distance between the lower and upper bounds of the interval. Where the distribution of an input was unknown, "the bootstrapping method may be used", meaning repeated resampling of the observed data with replacement. Uncertainty was assessed "separately for emission reductions and removals".
+Section 8 of TREES 2.0 set the rules for uncertainty [@art2021trees, p. 45]. It stated that "uncertainty shall be quantified in terms of the half-width of the 90% confidence interval as a percentage of the estimated emissions". It also stated that "Monte Carlo simulations shall use the 90% confidence interval and a simulation n of 10,000". The half-width was half the distance between the lower and upper bounds of the interval. Where the distribution of an input was unknown, "the bootstrapping method may be used", meaning repeated resampling of the observed data with replacement. Uncertainty was "assessed on both activity data and emission factors" (p. 45).
 
-The Standard also set which errors entered the simulation. Sampling errors "must be estimated and included in the uncertainty calculation" [@art2026trees, p. 58]. For emission factors, "Confidence intervals from the estimated emission factors, including sampling errors, shall be reported and included in uncertainty estimations" (p. 46). Model and allometric errors were left out, "as such errors are considered consistent between emissions in the reference period and crediting period" (p. 58). An allometric error was the error of the equation that predicted the biomass of a tree from its diameter and height.
+The Standard also set which errors entered the simulation. Sampling errors "must be estimated and included in the uncertainty calculation" [@art2021trees, p. 45]. Where activity data came from remote sensing, "area estimates and confidence intervals must be reported" (p. 27). Model and allometric errors were left out, "as such errors are considered consistent between emissions in the crediting level and crediting periods" (p. 45). An allometric error was the error of the equation that predicted the biomass of a tree from its diameter and height.
 
-Where emission factors came from biomass maps, "the uncertainty of this approach must be included" [@art2026trees, p. 46]. A footnote to that rule pointed to the good practices of @duncanson2021 for calibrating and validating biomass maps. Their protocol tabulated the sources of uncertainty in six calculation steps, from allometric model development and sample plot area to sampling variability and the map model [@duncanson2021, Tables 4.1a and 4.1b].
+A footnote to the uncertainty rules added, "In cases where emission factors are derived from biomass maps, uncertainty of this approach must be included" [@art2021trees, p. 45]. The same footnote pointed to the good practices of @duncanson2021 for calibrating and validating biomass maps. Their protocol tabulated the sources of uncertainty in six calculation steps, from allometric model development and sample plot area to sampling variability and the map model [@duncanson2021, Tables 4.1a and 4.1b].
 
-Simulated values also replaced the arithmetic estimates. The Standard stated that "simulated values should replace arithmetic values in Section 10", the section that calculated emission reductions and removals [@art2026trees, p. 58]. At the end of a crediting period, a Participant could recompute uncertainty over the summed emission reductions of all its years. The Standard added, "In cases where the uncertainty value for the crediting period is less than an annual uncertainty value, additional TREES Credits will be serialized for issuance into the Participant’s registry account" (p. 58).
+Simulated values also replaced the arithmetic estimates. The Standard stated that "simulated values should replace arithmetic values in Section 10", the section that calculated emission reductions and removals [@art2021trees, p. 45]. At the end of each crediting period, a Participant could calculate one deduction from the summed uncertainty of its gross emission reductions and removals since joining ART. The Standard added, "In cases where the uncertainty contributions to date exceed this total deduction number, additional TREES credits will be issued into the Participant’s registry account" (p. 45).
 
-Two equations turned the simulated interval into a deduction (@tbl-terms). Equation 8 scaled the half-width into an adjustment factor, and Equation 27 multiplied the emission reductions of the year by that factor [@art2026trees, pp. 58, 69]. Equations 9 and 32 did the same for removals (pp. 58, 71). Equation 28 then subtracted the uncertainty deduction, with the deductions for leakage and two other causes, from the emission reductions of the year (p. 69).
-
-$$
-UA_{ER,t} = 0.524417 \times \frac{90\%\ CI_{ER,t}}{1.645006} \tag{8}
-$$
+Two equations turned the simulated interval into a deduction (@tbl-terms). Equation 11 scaled the half-width into an adjustment factor, and Equation 10 multiplied the gross emission reductions and removals of the year by that factor [@art2021trees, p. 46]. Equation 22 then subtracted the uncertainty deduction, with the buffer withholding and the leakage deduction, to give the TREES credits of the year (p. 53).
 
 $$
-UNC_{ER,t} = GHG\ ER_t \times UA_{ER,t} \tag{27}
+UNC_t = (GHG\ ER_t + GHG\ REMV_t) \times UA_t \tag{10}
 $$
 
-: Terms of TREES Equations 8 and 27, as the Standard defined them [@art2026trees, pp. 59, 69]. {#tbl-terms}
+$$
+UA_t = 0.524417 \times \frac{90\%\ CI_t}{1.645006} \tag{11}
+$$
 
-| Term | Definition in TREES 3.0 |
+: Terms of TREES Equations 10 and 11, as the Standard defined them [@art2021trees, p. 46]. {#tbl-terms}
+
+| Term | Definition in TREES 2.0 |
 |:-----------------------|:-----------------------------------------------|
-| $UA_{ER,t}$ | TREES emission reduction uncertainty adjustment factor in calendar year t |
-| $90\%\ CI_{ER,t}$ | Half width of 90% confidence interval for emission reductions expressed as a percent of the mean emission reductions in calendar year t; % |
+| $UNC_t$ | TREES uncertainty deduction in year t; tCO2e |
+| $UA_t$ | TREES uncertainty adjustment factor in year t |
+| $GHG\ ER_t$ | GHG ERs in year t; tCO2e (Section 10, Equation 12 or Equation 14) |
+| $GHG\ REMV_t$ | GHG removals in year t; tCO2e (Section 10) |
 | $0.524417$ | t value at ART allowable risk |
+| $90\%\ CI_t$ | Half width of 90% confidence interval expressed as a percent of the mean emissions or removals in year t; % |
 | $1.645006$ | t value at 90% confidence level |
-| $UNC_{ER,t}$ | TREES emission reduction uncertainty deduction in calendar year t; tCO2e |
-| $GHG\ ER_t$ | GHG ERs in calendar year t; tCO2e (Equation 10 or Equation 13) |
 
 ## Methods review
 
-For studies published from 2003 to 2023, a rapid review searched Scopus, Web of Science and Google Scholar for Monte Carlo estimates of the uncertainty of forest biomass or carbon (@tbl-search). It retained twelve studies, ten from that period and two earlier (@tbl-review).
+For studies published from 2003 to 2023, a rapid review searched Scopus, Web of Science and Google Scholar for Monte Carlo estimates of the uncertainty of biomass or carbon (@tbl-search). It retained twelve studies, ten from that period and two earlier (@tbl-review).
 
 Four of these studies found the allometric or biomass model to be the largest source of error. In central Panama, @chave2004 found that "the most important source of error is currently related to the choice of the allometric model". Near Kisangani, Democratic Republic of the Congo, model choice made up 76 per cent of the total error of 1-hectare estimates [@picard2015]. In northwest Oregon, United States, model selection could add 20 to 40 per cent uncertainty to estimates of live-tree carbon [@melson2011]. In French Guiana, the biomass sub-model dominated, while tree height and wood specific gravity added negligible uncertainty but could cause bias [@molto2013].
 
@@ -91,32 +92,32 @@ In three other studies, variation between plots was the largest source. Across 2
 
 Errors from remote sensing differed by forest. Over lidar-mapped tropical forest in Ghana, the prediction error of aboveground biomass (AGB) exceeded 20 per cent at 1-hectare resolution [@chen2015]. Over northern Minnesota, United States, the relative error of lidar-predicted AGB fell to about 11 per cent at the same scale [@chen2016].
 
-Model choice was the largest error in four studies, yet TREES 3.0 left model and allometric errors out of the deduction. Under TREES, the deduction therefore rested on the sampling errors of the forest plots and of the activity data sample.
+Model choice was the largest error in four studies, yet TREES 2.0 left model and allometric errors out of the deduction. Under TREES, the deduction therefore rested on the sampling errors of the forest plots and of the activity data sample.
 
 ### Current tools
 
-ART published a [Monte Carlo workbook](https://www.artredd.org/wp-content/uploads/2021/12/MC-4-estimating-ER-from-forests-update-1-1.xlsx) that estimated emission reductions from deforestation and degradation across four strata. It drew each input from a stated distribution and computed emissions for a reference period and a results period. It then reported the half-width of the 90 per cent interval of their difference. Its example ran 100 draws, against the 10,000 that TREES 3.0 required. @mcmurray2017 set out the same steps for spreadsheet users, from fitting distributions to calculating percent uncertainty.
+ART published a [Monte Carlo workbook](https://www.artredd.org/wp-content/uploads/2021/12/MC-4-estimating-ER-from-forests-update-1-1.xlsx) that estimated emission reductions from deforestation and degradation across four strata. It drew each input from a stated distribution and computed emissions for a reference period and a results period. It then reported the half-width of the 90 per cent interval of their difference. Its example ran 100 draws, against the 10,000 that TREES 2.0 required. @mcmurray2017 set out the same steps for spreadsheet users, from fitting distributions to calculating percent uncertainty.
 
 ## Worked example
 
-The worked example followed six steps (@tbl-steps). Steps 1 and 2 estimated the two inputs with their sampling errors. Step 3 propagated them through 10,000 draws, and Steps 4 to 6 applied TREES Equations 8 and 27. A final model check tested the allometric fit that TREES left out of the deduction.
+The worked example followed six steps (@tbl-steps). Steps 1 and 2 estimated the two inputs with their sampling errors. Step 3 propagated them through 10,000 draws, and Steps 4 to 6 applied TREES Equations 11 and 10. A final model check tested the allometric fit that TREES left out of the deduction.
 
 : Steps of the worked example. {#tbl-steps}
 
 | Step | Calculation | Basis |
 |:-----|:-------------------------------------------|:---------------------------|
-| 1 | Emission factor from 1,360 trees, bootstrapped 10,000 times | TREES 3.0, section 8 |
+| 1 | Emission factor from 1,360 trees, bootstrapped 10,000 times | TREES 2.0, section 8 |
 | 2 | Deforested area and its standard error from a stratified sample | @olofsson2014 |
-| 3 | 10,000 draws of emission reductions, (reference area − crediting area) × emission factor | TREES 3.0, section 8 |
-| 4 | Half-width of the 90% interval as a percentage of the mean | TREES 3.0, Equation 8 |
-| 5 | Uncertainty adjustment factor | TREES 3.0, Equation 8 |
-| 6 | Uncertainty deduction | TREES 3.0, Equation 27 |
+| 3 | 10,000 draws of emission reductions, (reference area − crediting area) × emission factor | TREES 2.0, section 8 |
+| 4 | Half-width of the 90% interval as a percentage of the mean | TREES 2.0, Equation 11 |
+| 5 | Uncertainty adjustment factor | TREES 2.0, Equation 11 |
+| 6 | Uncertainty deduction | TREES 2.0, Equation 10 |
 
 ### Emission factor
 
 In 2008, the first census of the Smithsonian Conservation Biology Institute ForestGEO plot in Virginia, United States, measured the trees behind the emission factor. A 1-hectare extract of that census came with the allodb package [@gonzalezakre2022]. The AGB of each stem was computed with `allodb::get_biomass()` from its diameter at breast height (DBH), genus, species and the plot coordinates, then summed by tree.
 
-Carbon was taken as 0.47 of dry biomass, the default of the Intergovernmental Panel on Climate Change (IPCC) [@aalde2006, Table 4.3]. It was converted to carbon dioxide by the ratio 44/12. The example assumed that no carbon remained after deforestation, so the emission factor equalled the aboveground carbon stock in tCO~2~e per hectare. TREES 3.0 defined emission factors as "the net change in carbon stocks" [@art2026trees, p. 45]. A Participant's factor would therefore also include the other carbon pools and subtract the stock left after deforestation.
+Carbon was taken as 0.47 of dry biomass, the default of the Intergovernmental Panel on Climate Change (IPCC) [@aalde2006, Table 4.3]. It was converted to carbon dioxide by the ratio 44/12. The example assumed that no carbon remained after deforestation, so the emission factor equalled the aboveground carbon stock in tCO~2~e per hectare. A Participant's factor would also include the other carbon pools and subtract the stock left after deforestation.
 
 The distribution of the hectare stock was unknown, so the example used the bootstrap that TREES allowed in that case. The trees were resampled with replacement 10,000 times, keeping the stems of each tree together, and each resample gave one hectare stock. This treated the extract as a sample of trees from a larger forest.
 
@@ -145,7 +146,7 @@ patchwork::wrap_plots(p1, p2)
 
 ### Activity data
 
-The activity data came from the worked example of @olofsson2014, a stratified random sample of 640 Landsat pixels from a land change map of 900,000 hectares (@tbl-matrix). Each sample pixel carried its map class and its reference class, the class an interpreter assigned from imagery. TREES 3.0 required "area estimates and 90% confidence intervals" for such samples [@art2026trees, p. 44].
+The activity data came from the worked example of @olofsson2014, a stratified random sample of 640 Landsat pixels from a land change map of 900,000 hectares (@tbl-matrix). Each sample pixel carried its map class and its reference class, the class an interpreter assigned from imagery. TREES 2.0 required area estimates and their confidence intervals for such activity data [@art2021trees, p. 27].
 
 The stratified estimator of @olofsson2014 weighted the sample proportions within each map class by the share of the map in that class. For reference class k, the area and its standard error were as follows.
 
@@ -233,11 +234,11 @@ unc <- mean(er) * ua / 100
 round(c(adjustment_pct = ua, deduction = unc, after_deduction = mean(er) - unc), 1)
 ```
 
-Equation 8 turned the half-width of `r fmt(hw, 1)` per cent into an adjustment factor of `r fmt(ua, 1)` per cent. Equation 27 multiplied the simulated mean emission reductions of `r fmt(mean(er))` tCO~2~e by that factor. The uncertainty deduction was `r fmt(unc)` tCO~2~e, leaving `r fmt(mean(er) - unc)` tCO~2~e before the leakage and other deductions of Equation 28.
+Equation 11 turned the half-width of `r fmt(hw, 1)` per cent into an adjustment factor of `r fmt(ua, 1)` per cent. Equation 10 multiplied the simulated mean emission reductions of `r fmt(mean(er))` tCO~2~e by that factor, with no removals in the example. The uncertainty deduction was `r fmt(unc)` tCO~2~e, leaving `r fmt(mean(er) - unc)` tCO~2~e before the buffer and leakage deductions of Equation 22.
 
 ### Model check
 
-TREES 3.0 left allometric error out of the deduction, so this check informed the choice of model only. A single log-log model of stem AGB on DBH, fitted across all species, was tested against the allodb estimates. It was refitted to 100 random splits of the stems, each training on 80 per cent and testing on the remaining 20 per cent. This resampling was Monte Carlo cross-validation, which the caret package named leave-group-out cross-validation (LGOCV).
+TREES 2.0 left allometric error out of the deduction, so this check informed the choice of model only. A single log-log model of stem AGB on DBH, fitted across all species, was tested against the allodb estimates. It was refitted to 100 random splits of the stems, each training on 80 per cent and testing on the remaining 20 per cent. This resampling was Monte Carlo cross-validation, which the caret package named leave-group-out cross-validation (LGOCV).
 
 ```{r}
 #| label: model-check
