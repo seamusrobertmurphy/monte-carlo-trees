@@ -1,545 +1,302 @@
 ---
 title: "Monte Carlo Simulation Tools for REDD+ Uncertainty Estimates"
-date: 2024-12-19
-output: 
-  pdf_document: 
-    highlight: pygments
-    toc: true
-    toc_depth: 3
-    latex_engine: xelatex
-
+author:
+  - name: Seamus Murphy
+    orcid: 0000-0002-1792-0351
+    email: seamusrobertmurphy@gmail.com
+    url: https://scholar.google.com/citations?hl=en&user=jDGq9I4AAAAJ
+date: 2026-11-27
 bibliography: references.bib
-csl: american-chemical-society.csl
-always_allow_html: true
-df-print: kable      
-editor_options: 
-  markdown: 
-    wrap: 80
+csl: apa.csl
+crossref:
+  title-delim: "."
+format:
+  html:
+    toc: true
+    toc-location: right
+    toc-depth: 3
+    code-tools: true
+    code-link: true
+    code-fold: false
+    code-summary: "Code"
+    title-block-style: plain
+    embed-resources: false
+execute:
+  echo: true
+  warning: false
+  message: false
+knitr:
+  opts_chunk:
+    collapse: true
+    comment: "#"
 ---
 
-```{r setup-1}
-#| warning: false
-#| message: false
-#| error: false
-#| include: false
-#| echo: false
-easypackages::packages(
-  "animation", "allodb", "BIOMASS", "c2z", "caret", "dataMaid", "DescTools","dplyr",
-  "extrafont", "FawR", "ForestToolsRS", "ggplot2", "htmltools",
-  "janitor", "jsonlite", "lattice", "kableExtra", "kernlab",
-  "knitr", "Mlmetrics", "olsrr", "plotly", "psych", "RColorBrewer",
-  "rmarkdown", "readxl", "tibble", "tidymodels", "tidyverse",
-  "tinytex", "tune", "useful", "webshot", "webshot2",
-  prompt = F
-  )
-  
-knitr::opts_chunk$set(
-  echo    = TRUE, 
-  message = FALSE, 
-  warning = FALSE,
-  error   = FALSE, 
-  cache   = FALSE,
-  comment = NA, 
-  tidy.opts = list(width.cutoff = 60)
-)
-
-options(htmltools.dir.version = FALSE, htmltools.preserve.raw = FALSE)
-sf::sf_use_s2(use_s2 = FALSE)
-```
-
-```{css, echo=FALSE, class.source = 'foldable'}
-div.column {
-    display: inline-block;
-    vertical-align: top;
-    width: 50%;
-}
-
-#TOC::before {
-  content: "";
-  display: block;
-  height: 80px;
-  width: 210px;
-  background-image: url(https://winrock.org/wp-content/uploads/2021/12/Winrock-logo-R.png);
-  background-size: contain;
-  background-position: center;
-  background-position: 50% 50%;
-  padding-top: 80px !important;
-  background-repeat: no-repeat;
-}
+```{r}
+#| label: setup
+#| echo: true
+#| output: false
+knitr::opts_chunk$set(fig.path = "figures/", dpi = 300, dev = "png")
+set.seed(333)
+fmt <- function(x, d = 0) formatC(x, format = "f", digits = d, big.mark = ",")
+cols <- c(blue = "#2563eb", green = "#10b981", slate = "#64748b")
+ggplot2::theme_set(ggplot2::theme_minimal(base_size = 11))
 ```
 
 ## Introduction
 
-The ART-TREES Standard V2.01 mandates specific methodologies for calculating and
-reporting uncertainty estimates associated with emission factors and activity
-data within jurisdictional and nested REDD+ projects. To strengthen compliance,
-the ART-TREES project team produced the following report and capacity building
-resources.
-
---------------------------------------------------------------------------------
+In June 2026, the Board of Architecture for REDD+ Transactions (ART) approved version 3.0 of The REDD+ Environmental Excellence Standard, known as TREES [@art2026trees]. REDD+ is the reduction of emissions from deforestation and forest degradation. TREES required each Participant, a national or subnational jurisdiction reporting to ART, to propagate the errors in its activity data and emission factors by Monte Carlo simulation. Activity data were the hectares deforested each year, and emission factors were the tonnes of carbon dioxide equivalent (tCO~2~e) released per hectare. A Monte Carlo simulation drew each input many times from its probability distribution and recomputed the emission reductions with every draw. The spread of those results set an uncertainty deduction from the credits issued.
 
 ## Scope of work
 
-This report focuses on the following technical areas:
-
--   Develop Monte Carlo simulation pathways to quantify uncertainty in emission
-    factors and activity data, ensuring consistency with ART-TREES's emphasis on
-    robust uncertainty analysis and corrective bias assessment.
--   Use R or other software to create systems that streamline data workflows and
-    enhance accessibility for MRV purposes. Monte Carlo Simulation for
-    Uncertainty Estimation
--   Document methodologies and provide results in formats compliant with
-    ART-TREES reporting standards.
--   Prepare technical reports that detail uncertainty estimation methods and
-    database management workflows.
--   Develop and deliver training materials to strengthen stakeholder capacity to
-    use ART-TREES-aligned tools and methodologies.
-
-```{r, eval=F}
-#| echo: false
-#| fig-align: 'center'
-
-# animation of 10-kfold method:
-knitr::include_graphics("./animation.gif")
-#cv.ani(x = runif(150),k = 10,col = c("green", "red", "blue"),pch = c(4, 1))
-```
-
---------------------------------------------------------------------------------
+This report first set out the TREES 3.0 rules for uncertainty and summarised what published Monte Carlo studies of forest biomass had found. It then worked the calculation through in six steps, as R code run on open data (@tbl-steps). The emission factor came from a 1-hectare tree census in Virginia, United States, and the activity data from a published sample of a land change map. These inputs were illustrative, so the results showed the method and described no jurisdiction. Model and allometric errors, which TREES left out of the deduction, were tested separately by cross-validation.
 
 ## Registry requirements
 
-The TREES 2.0 Standard [@artREDDEnvironmentalExcellence2021] outlines
-requirements for reporting uncertainty in emissions and removals, and adjusting
-estimates where uncertainty levels exceed the defined threshold of a half-width
-of a 90% confidence interval between the upper and lower bounds (Relative RMSE ≤
-10%). Monte Carlo simulations are identified as an appropriate methodology due
-to their capacity to model variance and provide conservative estimates from
-large-scale highly-variable datasets. Specifically, "Monte Carlo simulations
-shall use the 90% confidence interval and a simulation n of 10,000" (p.45).
+Section 8 of TREES 3.0 set the rules for uncertainty [@art2026trees, p. 58]. It stated that "uncertainty shall be quantified in terms of the half-width of the 90% confidence interval as a percentage of the estimated emissions". It also stated that "Monte Carlo simulations shall use the 90% confidence interval and a simulation n of 10,000". The half-width was half the distance between the lower and upper bounds of the interval. Where the distribution of an input was unknown, "the bootstrapping method may be used", meaning repeated resampling of the observed data with replacement. Uncertainty was assessed "separately for emission reductions and removals".
 
-**Aggregation of Uncertainty Across Crediting Periods**\
-The TREES Standard provides a level of flexibility in allowing participants to
-aggregate uncertainty deductions across multiple crediting periods. At the end
-of each crediting period, participants may calculate a consolidated uncertainty
-deduction based on the summed gross emissions reductions and removals achieved
-over their entire ART participation. If prior uncertainty deductions exceeded
-the aggregated deduction sum for the total period, the over-deducted credits
-will be issued into the participant's registry account. This approach aims to
-incentivise participants to refine data quality and uncertainty estimates.
+The Standard also set which errors entered the simulation. Sampling errors "must be estimated and included in the uncertainty calculation" [@art2026trees, p. 58]. For emission factors, "Confidence intervals from the estimated emission factors, including sampling errors, shall be reported and included in uncertainty estimations" (p. 46). Model and allometric errors were left out, "as such errors are considered consistent between emissions in the reference period and crediting period" (p. 58). An allometric error was the error of the equation that predicted the biomass of a tree from its diameter and height.
 
-**Inclusion of Biomass Map Uncertainty**\
-Uncertainty must be assessed and reported for emissions factors derived from
-biomass maps, as these datasets directly impact the accuracy of emission
-estimates. TREES participants are encouraged to adopt best practices, such as
-those outlined in the CEOS LPV Biomass Protocol 2021, to enhance calibration,
-validation, and reliability of spatially explicit datasets. In this guidance
-document, key recommendations for good practices include appropriate scaling,
-temporally & spatially consistent reference data and remote sensing, and the use
-of approved error metrics (90% CI or RMSE). In particular, three likely sources
-of uncertainty in biomass estimation are highlighted separately for
-consideration in assessing and calibrating predictions
-[@duncansonAbovegroundWoodyBiomass2021].
+Where emission factors came from biomass maps, "the uncertainty of this approach must be included" [@art2026trees, p. 46]. A footnote to that rule pointed to the good practices of @duncanson2021 for calibrating and validating biomass maps. Their protocol tabulated the sources of uncertainty in six calculation steps, from allometric model development and sample plot area to sampling variability and the map model [@duncanson2021, Tables 4.1a and 4.1b].
 
--   Measurement Uncertainty in tree measurements (i.e DBH and height).
--   Allometric Model Errors in statistically inferring biomass from from tree
-    measurements
--   Sampling & Spatial Uncertainty arising from autocorrelation & over-fitting
+Simulated values also replaced the arithmetic estimates. The Standard stated that "simulated values should replace arithmetic values in Section 10", the section that calculated emission reductions and removals [@art2026trees, p. 58]. At the end of a crediting period, a Participant could recompute uncertainty over the summed emission reductions of all its years. The Standard added, "In cases where the uncertainty value for the crediting period is less than an annual uncertainty value, additional TREES Credits will be serialized for issuance into the Participant’s registry account" (p. 58).
 
-**Exemption for Allometric Estimates**\
-An exemption from requirements for Monte Carlo simulations is granted to
-allometric modeled estimates. The TREES Standards V2.0 states that "such errors
-are considered consistent between emissions in the crediting level and crediting
-periods" which therefore do not materially influence the net results.=
-
-**Calculating Uncertainty Deductions**\
-Cited on page 46 of the TREES Standards V2.0, calculations of uncertainty
-deductions are derived using the following formulae:
+Two equations turned the simulated interval into a deduction (@tbl-terms). Equation 8 scaled the half-width into an adjustment factor, and Equation 27 multiplied the emission reductions of the year by that factor [@art2026trees, pp. 58, 69]. Equations 9 and 32 did the same for removals (pp. 58, 71). Equation 28 then subtracted the uncertainty deduction, with the deductions for leakage and two other causes, from the emission reductions of the year (p. 69).
 
 $$
-UNC_t = (GHG ER_t + GHG REMV_t) \times UA_t \text{.            EQ 10}
+UA_{ER,t} = 0.524417 \times \frac{90\%\ CI_{ER,t}}{1.645006} \tag{8}
 $$
 
-|              |                                                                   |
-|--------------|-------------------------------------------------------------------|
-| $UNC_t$      | Uncertainty deduction for year $t$ ($tCO_2e$)                     |
-| $GHG ER_t$   | Gross greenhouse gas emissions reductions for year $t$ ($tCO_2e$) |
-| $GHG REMV_t$ | Gross greenhouse gas removals for year $t$ ($tCO_2e$)             |
-| $UA_t$       | The uncertainty adjustment factor for year $t$                    |
-
-##### Table 1: Parameters used in Equation 10
-
-The uncertainty adjustment factor ($UAdj_t$) quantifies the proportional
-adjustment to emissions reductions and removals based on statistical
-uncertainty. It is defined as:
-
 $$
-UAdj_t = 0.524417 \times \frac{HW_{90\%t}}{1.645006}
+UNC_{ER,t} = GHG\ ER_t \times UA_{ER,t} \tag{27}
 $$
 
-|                       |                                                                 |
-|----------------------------------------|----------------------------------------|
-| $90\%\text{ C I}_{t}$ | The half-width of 90% confidence interval as percentage of mean |
-| $1.645006$            | $t$ value for a 90% confidence interval                         |
-| $0.524417$            | A scaling constant to adjust the proportion.                    |
+: Terms of TREES Equations 8 and 27, as the Standard defined them [@art2026trees, pp. 59, 69]. {#tbl-terms}
 
-##### Table 2: Parameters used in Equation 11
-
---------------------------------------------------------------------------------
+| Term | Definition in TREES 3.0 |
+|:-----------------------|:-----------------------------------------------|
+| $UA_{ER,t}$ | TREES emission reduction uncertainty adjustment factor in calendar year t |
+| $90\%\ CI_{ER,t}$ | Half width of 90% confidence interval for emission reductions expressed as a percent of the mean emission reductions in calendar year t; % |
+| $0.524417$ | t value at ART allowable risk |
+| $1.645006$ | t value at 90% confidence level |
+| $UNC_{ER,t}$ | TREES emission reduction uncertainty deduction in calendar year t; tCO2e |
+| $GHG\ ER_t$ | GHG ERs in calendar year t; tCO2e (Equation 10 or Equation 13) |
 
 ## Methods review
 
-In Appendix I, annotated results are presented from a rapid literature review of
-current methodologies and discussions of Monte Carlo simulations of biomass
-estimations used in REDD+ studies and programs. The search was conducted using
-keywords including "Monte Carlo simulations," "biomass estimation," "carbon
-stock uncertainty," and "REDD+ projects". Variants and combinations of these
-terms, including "forest carbon accounting" and "allometric uncertainty," were
-also explored. Data sources were visited among Scopus, Web of Science, and
-Google Scholar,and specialized journals in forestry, remote sensing, and carbon
-management. The temporal window of the review focused on studies published in
-the last two decades (2003--2023), reflecting the period during which Monte
-Carlo methods gained prominence in forest biomass estimation and REDD+ research
-evolved into a critical global framework. Additional attention was given to
-high-impact reviews and meta-analyses that provide state-of-the-art evaluations
-of the field.
+For studies published from 2003 to 2023, a rapid review searched Scopus, Web of Science and Google Scholar for Monte Carlo estimates of the uncertainty of forest biomass or carbon (@tbl-search). It retained twelve studies, ten from that period and two earlier (@tbl-review).
 
-Summarize review here...
+Four of these studies found the allometric or biomass model to be the largest source of error. In central Panama, @chave2004 found that "the most important source of error is currently related to the choice of the allometric model". Near Kisangani, Democratic Republic of the Congo, model choice made up 76 per cent of the total error of 1-hectare estimates [@picard2015]. In northwest Oregon, United States, model selection could add 20 to 40 per cent uncertainty to estimates of live-tree carbon [@melson2011]. In French Guiana, the biomass sub-model dominated, while tree height and wood specific gravity added negligible uncertainty but could cause bias [@molto2013].
 
-#### Current tools
+In three other studies, variation between plots was the largest source. Across 227 plots in New Zealand, plot-to-plot variation amounted to 9.1 per cent of the mean aboveground carbon stock [@holdaway2014]. At Hubbard Brook, New Hampshire, plot variability (6 per cent) exceeded allometric uncertainty (5 per cent) within the 8 per cent uncertainty of tree nitrogen [@yanai2010]. In the Tapajós National Forest, Brazil, 21 random plots of 0.25 hectare would have estimated mean tree biomass within 20 per cent at 95 per cent confidence [@keller2001]. In Santa Catarina, Brazil, the residual and parameter uncertainty of volume models had negligible effects on large-area mean volume [@mcroberts2015].
 
--   Details of the design and parameters of the existing excel tool are
-    available
-    [here](https://www.artredd.org/wp-content/uploads/2021/12/MC-4-estimating-ER-from-forests-update-1-1.xlsx)
-    and
-    [here](https://winrock.org/wp-content/uploads/2018/02/UncertaintyReport-12.26.17.pdf?utm_source=chatgpt.com).
+Errors from remote sensing differed by forest. Over lidar-mapped tropical forest in Ghana, the prediction error of aboveground biomass (AGB) exceeded 20 per cent at 1-hectare resolution [@chen2015]. Over northern Minnesota, United States, the relative error of lidar-predicted AGB fell to about 11 per cent at the same scale [@chen2016].
 
-#### Current limitations
+Model choice was the largest error in four studies, yet TREES 3.0 left model and allometric errors out of the deduction. Under TREES, the deduction therefore rested on the sampling errors of the forest plots and of the activity data sample.
 
--   
+### Current tools
 
-<div>
+ART published a [Monte Carlo workbook](https://www.artredd.org/wp-content/uploads/2021/12/MC-4-estimating-ER-from-forests-update-1-1.xlsx) that estimated emission reductions from deforestation and degradation across four strata. It drew each input from a stated distribution and computed emissions for a reference period and a results period. It then reported the half-width of the 90 per cent interval of their difference. Its example ran 100 draws, against the 10,000 that TREES 3.0 required. @mcmurray2017 set out the same steps for spreadsheet users, from fitting distributions to calculating percent uncertainty.
 
-</div>
+## Worked example
 
-<div>
+The worked example followed six steps (@tbl-steps). Steps 1 and 2 estimated the two inputs with their sampling errors. Step 3 propagated them through 10,000 draws, and Steps 4 to 6 applied TREES Equations 8 and 27. A final model check tested the allometric fit that TREES left out of the deduction.
 
-</div>
+: Steps of the worked example. {#tbl-steps}
 
-<div>
+| Step | Calculation | Basis |
+|:-----|:-------------------------------------------|:---------------------------|
+| 1 | Emission factor from 1,360 trees, bootstrapped 10,000 times | TREES 3.0, section 8 |
+| 2 | Deforested area and its standard error from a stratified sample | @olofsson2014 |
+| 3 | 10,000 draws of emission reductions, (reference area − crediting area) × emission factor | TREES 3.0, section 8 |
+| 4 | Half-width of the 90% interval as a percentage of the mean | TREES 3.0, Equation 8 |
+| 5 | Uncertainty adjustment factor | TREES 3.0, Equation 8 |
+| 6 | Uncertainty deduction | TREES 3.0, Equation 27 |
 
-</div>
+### Emission factor
 
---------------------------------------------------------------------------------
+In 2008, the first census of the Smithsonian Conservation Biology Institute ForestGEO plot in Virginia, United States, measured the trees behind the emission factor. A 1-hectare extract of that census came with the allodb package [@gonzalezakre2022]. The AGB of each stem was computed with `allodb::get_biomass()` from its diameter at breast height (DBH), genus, species and the plot coordinates, then summed by tree.
 
-## Example script {#sec-1.1}
+Carbon was taken as 0.47 of dry biomass, the default of the Intergovernmental Panel on Climate Change (IPCC) [@aalde2006, Table 4.3]. It was converted to carbon dioxide by the ratio 44/12. The example assumed that no carbon remained after deforestation, so the emission factor equalled the aboveground carbon stock in tCO~2~e per hectare. TREES 3.0 defined emission factors as "the net change in carbon stocks" [@art2026trees, p. 45]. A Participant's factor would therefore also include the other carbon pools and subtract the stock left after deforestation.
 
-#### Environment setup
+The distribution of the hectare stock was unknown, so the example used the bootstrap that TREES allowed in that case. The trees were resampled with replacement 10,000 times, keeping the stems of each tree together, and each resample gave one hectare stock. This treated the extract as a sample of trees from a larger forest.
 
-```{r setup-2}
-#| warning: false
-#| message: false
-#| error: false
-#| include: true
+```{r}
+#| label: emission-factor
 #| echo: true
-#| eval: false
-easypackages::packages(
-  "animation", "BIOMASS", "caret", "dataMaid", "DescTools", "dplyr",
-  "extrafont", "FawR", "ForestToolsRS", "ggplot2", "htmltools",
-  "janitor", "jsonlite", "lattice", "kableExtra", "kernlab",
-  "knitr", "Mlmetrics", "olsrr", "plotly", "psych", "RColorBrewer",
-  "rmarkdown", "readxl", "solarizeddox", "tibble", "tidymodels", "tidyverse",
-  "tinytex", "tune", "useful", "webshot", "webshot2",
-  prompt = F
-  )
+# SCBI ForestGEO 2008 census, 1 ha extract, allodb package, https://github.com/ropensci/allodb, source https://forestgeo.si.edu/
+stems <- allodb::scbi_stem1 |> dplyr::mutate(agb = allodb::get_biomass(dbh = dbh, genus = genus, species = species, coords = c(-78.2, 38.9)))
+trees <- stems |> dplyr::summarise(agb = sum(agb), .by = treeID)
+ef <- replicate(1e4, sum(sample(trees$agb, replace = TRUE))) / 1000 * 0.47 * 44 / 12
+sw <- shapiro.test(trees$agb)
+round(c(stems = nrow(stems), trees = nrow(trees), agb_t = sum(trees$agb) / 1000, skew = e1071::skewness(trees$agb), ef_mean = mean(ef), ef_sd = sd(ef)), 2)
 ```
 
-### Monte Carlo of emissions data
+The extract held `r fmt(nrow(stems))` stems on `r fmt(nrow(trees))` trees, with `r fmt(sum(trees$agb) / 1000, 1)` t of AGB. Tree AGB was strongly right-skewed, with a skewness of `r fmt(e1071::skewness(trees$agb), 2)` (@fig-distributions). A Shapiro-Wilk test rejected normality [W = `r fmt(sw$statistic, 3)`, p < 0.001]. The bootstrapped emission factor averaged `r fmt(mean(ef))` ± `r fmt(sd(ef))` tCO~2~e ha^−1^ (90 per cent interval `r fmt(quantile(ef, 0.05))` to `r fmt(quantile(ef, 0.95))`).
 
-#### Import data
+```{r}
+#| label: fig-distributions
+#| fig-cap: "Distributions behind the emission factor. (a) Aboveground biomass of the 1,360 trees, on a log scale. (b) Emission factor from 10,000 bootstrap resamples of those trees, with the 5th and 95th percentiles dashed."
+#| fig-width: 8
+#| fig-height: 3.2
+p1 <- ggplot2::ggplot(trees, ggplot2::aes(agb)) + ggplot2::geom_histogram(bins = 40, fill = cols[["slate"]]) + ggplot2::scale_x_log10() + ggplot2::labs(x = "Tree aboveground biomass (kg, log scale)", y = "Trees", tag = "a")
+p2 <- ggplot2::ggplot(data.frame(ef), ggplot2::aes(ef)) + ggplot2::geom_histogram(bins = 50, fill = cols[["blue"]]) + ggplot2::geom_vline(xintercept = quantile(ef, c(0.05, 0.95)), linetype = "dashed") + ggplot2::labs(x = expression(Emission~factor~(tCO[2]*e~ha^-1)), y = "Draws", tag = "b")
+patchwork::wrap_plots(p1, p2)
+```
 
-This section outlines the tools for importing and preparing forestry and biomass
-data for analysis, a key step in building ART-TREES-compliant MRV systems. Using
-the `allodb` package, we load a global allometry database and a dummy dataset
-from the Smithsonian Institute ForestGEO project.
+### Activity data
 
-```{r dummy-import}
-#| warning: false
-#| message: false
-#| error: false
+The activity data came from the worked example of @olofsson2014, a stratified random sample of 640 Landsat pixels from a land change map of 900,000 hectares (@tbl-matrix). Each sample pixel carried its map class and its reference class, the class an interpreter assigned from imagery. TREES 3.0 required "area estimates and 90% confidence intervals" for such samples [@art2026trees, p. 44].
+
+The stratified estimator of @olofsson2014 weighted the sample proportions within each map class by the share of the map in that class. For reference class k, the area and its standard error were as follows.
+
+$$
+\hat{A}_k = A \sum_i W_i \frac{n_{ik}}{n_{i\cdot}}, \qquad SE(\hat{A}_k) = A \sqrt{\sum_i W_i^2 \, \frac{\frac{n_{ik}}{n_{i\cdot}} \left(1 - \frac{n_{ik}}{n_{i\cdot}}\right)}{n_{i\cdot} - 1}}
+$$
+
+Here A was the map area, and W~i~ was the share of the map in map class i. The count n~ik~ was the number of sample pixels of map class i in reference class k, and n~i·~ was the sample size of map class i.
+
+```{r}
+#| label: activity-data
 #| echo: true
-library("allodb") # https://docs.ropensci.org/allodb/
-set.seed(333)
-data(scbi_stem1)
-dataset = scbi_stem1
-head(dataset) |> tibble::as_tibble()
-
-psych::describe(dataset)
-str(dataset)
+# Olofsson et al. (2014) worked example, https://doi.org/10.1016/j.rse.2014.02.015, counts as coded in the mapaccuracy help page, https://CRAN.R-project.org/package=mapaccuracy
+classes <- c("Deforestation", "Forest gain", "Stable forest", "Stable non-forest")
+n <- matrix(c(66, 0, 5, 4, 0, 55, 8, 12, 1, 0, 153, 11, 2, 1, 9, 313), 4, byrow = TRUE, dimnames = list(classes, classes))
+pixels <- c(200000, 150000, 3200000, 6450000)
+w <- pixels / sum(pixels)
+A <- sum(pixels) * 30^2 / 1e4
+p <- n / rowSums(n)
+area <- A * colSums(w * p)
+se <- A * sqrt(colSums(w^2 * p * (1 - p) / (rowSums(n) - 1)))
+round(rbind(area, se, hw90 = qnorm(0.95) * se))
 ```
-
-##### Table 3: Smithsonian Institute GEOForest dataset from `allodb` package (n = 2287)
-
-#### Probability density functions
-
-Accurate selection of probability density functions (PDFs) is essential for
-modeling uncertainties in carbon stocks and activity data. This section
-describes methodologies for fitting PDFs to data, ensuring results are robust
-and aligned with ART-TREES best practices.
-
--   Use of statistical tests for goodness-of-fit validation.
-
--   Integration of domain expertise to refine parameter selection.
-
-```{r, fig.show='hold', out.width="33%"}
-# add allometry database
-data(equations)
-data("equations_metadata")
-show_cols   = c("equation_id", "equation_taxa", "equation_allometry")
-eq_tab_acer = new_equations(subset_taxa = "Acer")
-head(eq_tab_acer[, show_cols])
-
-# Compute above ground biomass
-dataset$agb = allodb::get_biomass(
-    dbh     = dataset$dbh,
-    genus   = dataset$genus,
-    species = dataset$species,
-    coords  = c(-78.2, 38.9)
-  )
-
-# examine dbh ~ agb function
-dbh_agb = lm(dbh ~ agb, data = dataset)
-#olsrr::ols_test_breusch_pagan(lm(dbh_agb)) #<0.0000
-#h = lattice::histogram(dbh ~ agb, data = dataset)
-plot(
-  x    = dataset$dbh,
-  y    = dataset$agb,
-  col  = factor(scbi_stem1$genus),
-  xlab = "DBH (cm)",
-  ylab = "AGB (kg)"
-)
-
-# examine univariate distributions
-h1 = hist(dataset$dbh, breaks=10, col="red")
-xfit<-seq(min(dataset$dbh),max(dataset$dbh),length=40)
-yfit<-dnorm(xfit,mean=mean(dataset$dbh),sd=sd(dataset$dbh))
-yfit <- yfit*diff(h1$mids[1:2])*length(dataset$dbh)
-lines(xfit, yfit, col="blue", lwd=2)
-
-h2 = hist(dataset$agb, breaks=10, col="red")
-xfit<-seq(min(dataset$agb),max(dataset$agb),length=40)
-yfit<-dnorm(xfit,mean=mean(dataset$agb),sd=sd(dataset$agb))
-yfit <- yfit*diff(h2$mids[1:2])*length(dataset$agb)
-lines(xfit, yfit, col="blue", lwd=2)
-wilcox.test(dataset$dbh) # p<0.00001
-wilcox.test(dataset$agb) # p<0.00001
-```
-
-#### Simulation parameters
-
-This section introduces the design of the Monte Carlo simulation regime,
-including:
-
--   Simulation parameters are defined to balance computational efficiency and
-    statistical robustness.
-
--   Cross-validation techniques are employed to evaluate model performance and
-    identify bias or variance.
-
-The `LGOCV` acronym used in the `caret` package functions below stands for
-"leave one group out cross validation". We must select the % of test data that
-is set out from the build upon which the model will be repeatedly trained. Note,
-the following code applies functions to full dataset without explicit
-training-test split. **Questions remains on whether we require cross-validation
-uncertainty estimate to review internal bias, and whether we would like to
-develop Monte Carlo tools for spatial uncertainty used in Activity Data
-analysis**. For your consideration, the consultant has previously developed
-Monte Carlo tools for LULC applications, saved
-[here](https://github.com/seamusrobertmurphy/02-lulc-classification)
 
 ```{r}
-# Cross-validation split for bias detection
-#samples     = caret::createDataPartition(dataset_tidy$volume, p = 0.80, list = FALSE)
-#train_data  = dataset_tidy[samples, ]
-#test_data   = dataset_tidy[-samples, ]
-
-# Simulation pattern & regime
-monte_carlo = trainControl(
-  method    = "LGOCV",
-  number    = 10,     # number of simulations
-  p         = 0.8)     # percentage resampled
-
-
-# Training model fit with all covariates (".") & the simulation
-lm_monte_carlo = train(
-  data      = dataset, 
-  agb ~ ., 
-  na.action = na.omit,
-  trControl = monte_carlo)
-
-lm_monte_carlo 
+#| label: tbl-matrix
+#| tbl-cap: "Sample pixels by map class (rows) and reference class (columns), from the worked example of Olofsson et al. (2014). Map share was the proportion of the 900,000 ha map in each map class."
+data.frame(`Map class` = classes, n, Total = rowSums(n), `Map share` = w, check.names = FALSE) |> flextable::flextable() |> flextable::colformat_double(j = "Map share", digits = 3) |> flextable::autofit()
 ```
 
-#### Visualize results
+The deforested area was `r fmt(area[1])` ha with a standard error of `r fmt(se[1])` ha. Its 90 per cent interval was ± `r fmt(qnorm(0.95) * se[1])` ha, or `r fmt(qnorm(0.95) * se[1] / area[1] * 100, 1)` per cent of the estimate. The example took this area as the annual deforestation of the reference period. It assumed a crediting year in which deforestation fell by half, with the same relative standard error.
 
-To enable access to these predictions, we need to instruct `caret` to retain the
-resampled predictions by setting `savePredictions = "final"` in our
-`trainControl()` function. It's important to be aware that if you're working
-with a large dataset or numerous resampling iterations, the resulting `train()`
-object may grow significantly in size. This happens because `caret` must store a
-record of every row, including both the observed values and predictions, for
-each resampling iteration. By visualizing the results, we can offer insights
-into the performance of our model on the resampled data.
+### Monte Carlo draws
+
+Each of 10,000 draws took one emission factor from the bootstrap and one area for each period. Areas were drawn from normal distributions truncated at zero, following the advice to truncate "so that there are only values greater than zero" [@mcmurray2017, p. 12]. Within a draw, one emission factor multiplied both periods, so its error was shared rather than drawn twice. Emission reductions for draw j were computed as follows, where AD~ref~ and AD~t~ were the reference-period and crediting-year areas.
+
+$$
+ER_j = (AD_{ref,j} - AD_{t,j}) \times EF_j
+$$
 
 ```{r}
-monte_carlo_viz = trainControl(
-  method    = "LGOCV", 
-  p         = 0.8,            
-  number    = 1,  # just for saving previous results
-  savePredictions = "final") 
-
-lm_monte_carlo_viz = train(
-  agb ~ ., 
-  data      = dataset, 
-  method    = "lm",
-  na.action = na.omit,
-  trControl = monte_carlo_viz)
-
-head(lm_monte_carlo_viz$pred)  # residuals 
-
-lm_monte_carlo_viz$pred |> 
-  ggplot(aes(x=pred,y=obs)) +
-    geom_point(shape=1) + 
-    geom_abline(slope=1, colour='blue')  +
-    coord_obs_pred()
+#| label: monte-carlo
+#| echo: true
+ad_ref <- truncnorm::rtruncnorm(1e4, a = 0, mean = area[1], sd = se[1])
+ad_t <- truncnorm::rtruncnorm(1e4, a = 0, mean = area[1] / 2, sd = se[1] / 2)
+er <- (ad_ref - ad_t) * ef
 ```
 
-#### Monte Carlo of activity data
+### Confidence half-width
 
-This section showcases application of Monte Carlo simulations to uncertainty of
-LULC classification maps and activity data.
-
-#### Import data
+The half-width was half the distance between the 5th and 95th percentiles of the 10,000 simulated emission reductions, divided by their mean. ART's workbook took its interval from these percentiles, which described the spread of the simulated values. The standard error of their mean would not, since it narrowed as draws were added.
 
 ```{r}
-#| eval: false
-remotes::install_github("ytarazona/ForesToolboxRS")
-library(ForesToolboxRS)
-dir.create("./data/testdata")
-download.file("https://github.com/ytarazona/ft_data/raw/main/data/LC08_232066_20190727_SR.zip", destfile = "testdata/LC08_232066_20190727_SR.zip")
-unzip("testdata/LC08_232066_20190727_SR.zip", exdir = "testdata") 
-download.file("https://github.com/ytarazona/ft_data/raw/main/data/signatures.zip", destfile = "testdata/signatures.zip")
-unzip("testdata/signatures.zip", exdir = "testdata")
-
-image <- stack("./data/testdata/LC08_232066_20190727_SR.tif")
-sig <- read_sf("./data/testdata/signatures.shp")
+#| label: half-width
+#| echo: true
+q <- quantile(er, c(0.05, 0.95))
+hw <- unname(diff(q) / 2 / mean(er) * 100)
+round(c(mean = mean(er), sd = sd(er), q, half_width_pct = hw), 1)
 ```
-
-#### RandomForest classifier
 
 ```{r}
-#| eval: false
-classRF <- mla(img = image, model = "randomForest", endm = sig, training_split = 80)
-print(classRF)
+#| label: tbl-simulation
+#| tbl-cap: "Inputs and result of the 10,000 Monte Carlo draws. The half-width was half the distance between the 5th and 95th percentiles, as a percentage of the mean."
+sims <- list(`Emission factor (tCO₂e ha⁻¹)` = ef, `Reference-period area (ha)` = ad_ref, `Crediting-year area (ha)` = ad_t, `Emission reductions (tCO₂e)` = er)
+purrr::imap(sims, \(x, k) data.frame(Quantity = k, Mean = mean(x), `Standard deviation` = sd(x), `5th percentile` = quantile(x, 0.05), `95th percentile` = quantile(x, 0.95), `Half-width (%)` = diff(quantile(x, c(0.05, 0.95))) / 2 / mean(x) * 100, check.names = FALSE)) |> purrr::list_rbind() |> flextable::flextable() |> flextable::colformat_double(digits = 0) |> flextable::colformat_double(j = "Half-width (%)", digits = 1) |> flextable::autofit()
 ```
 
-#### Classify land cover
+Emission reductions averaged `r fmt(mean(er))` ± `r fmt(sd(er))` tCO~2~e (90 per cent interval `r fmt(q[1])` to `r fmt(q[2])`), a half-width of `r fmt(hw, 1)` per cent (@tbl-simulation, @fig-er). The activity data carried most of this uncertainty. The emission factor had a half-width of `r fmt(diff(quantile(ef, c(0.05, 0.95))) / 2 / mean(ef) * 100, 1)` per cent, against `r fmt(hw, 1)` per cent for the emission reductions.
 
 ```{r}
-#| eval: false
-# Classification
-colmap <- c("#0000FF","#228B22","#FF1493", "#00FF00")
-plot(classRF$Classification, main = "RandomForest Classification", col = colmap, axes = TRUE)
+#| label: fig-er
+#| fig-cap: "Emission reductions from 10,000 Monte Carlo draws, with the 5th and 95th percentiles dashed and the mean as a solid line."
+#| fig-width: 7
+#| fig-height: 3.2
+ggplot2::ggplot(data.frame(er = er / 1e6), ggplot2::aes(er)) + ggplot2::geom_histogram(bins = 60, fill = cols[["green"]]) + ggplot2::geom_vline(xintercept = q / 1e6, linetype = "dashed") + ggplot2::geom_vline(xintercept = mean(er) / 1e6) + ggplot2::labs(x = expression(Emission~reductions~(MtCO[2]*e)), y = "Draws")
 ```
 
-##### ![](data/02-lulc-classification/figure-html/unnamed-chunk-3-1.png)Figure 2: LULC map classified with randomForest classifier kernel
-
-#### Monte Carlo of classification uncertainty
+### Uncertainty deduction
 
 ```{r}
-#| eval: false
-plot(
-  cal_ml$svm_mccv,
-  main = "Monte Carlo Cross-Validation calibration",
-  col = "darkmagenta",
-  type = "b",
-  ylim = c(0, 0.4),
-  ylab = "Error between 0 and 1",
-  xlab = "Number of iterations"
-)
-lines(cal_ml$randomForest_mccv, col = "red", type = "b")
-lines(cal_ml$naiveBayes_mccv, col = "green", type = "b")
-lines(cal_ml$knn_mccv, col = "blue", type = "b")
-legend(
-  "topleft",
-  c(
-    "Support Vector Machine",
-    "Random Forest",
-    "Naive Bayes",
-    "K-nearest Neighbors"
-  ),
-  col = c("darkmagenta", "red", "green", "blue"),
-  lty = 1,
-  cex = 0.7
-)
+#| label: deduction
+#| echo: true
+ua <- 0.524417 * hw / 1.645006
+unc <- mean(er) * ua / 100
+round(c(adjustment_pct = ua, deduction = unc, after_deduction = mean(er) - unc), 1)
 ```
 
-##### ![](data/02-lulc-classification/figure-html/unnamed-chunk-5-1.png)Figure 3: Monte Carlo ensemble of uncertainty estimates of common classifiers.
+Equation 8 turned the half-width of `r fmt(hw, 1)` per cent into an adjustment factor of `r fmt(ua, 1)` per cent. Equation 27 multiplied the simulated mean emission reductions of `r fmt(mean(er))` tCO~2~e by that factor. The uncertainty deduction was `r fmt(unc)` tCO~2~e, leaving `r fmt(mean(er) - unc)` tCO~2~e before the leakage and other deductions of Equation 28.
 
---------------------------------------------------------------------------------
+### Model check
 
-#### Appendix I: Review parameters & results
-
-Search parameters used in literature review of current Monte Carlo methods in
-REDD+ and ART-TREES projects
-
-| **Parameter**          | **Description**                                                                             |
-|----------------------------------------|----------------------------------------|
-| **Keywords**           | Monte Carlo simulations                                                                     |
-|                        | Biomass estimation                                                                          |
-|                        | Carbon stock uncertainty                                                                    |
-|                        | REDD+ projects                                                                              |
-|                        | Forest carbon accounting                                                                    |
-|                        | Allometric uncertainty                                                                      |
-| **Data Sources**       | Scopus                                                                                      |
-|                        | Web of Science                                                                              |
-|                        | Google Scholar                                                                              |
-|                        | Grey Literature from REDD+ working groups (i.e. UNFCCC, IPCC)                               |
-| **Temporal Window**    | 2003--2023                                                                                  |
-| **Focus Areas**        | Applications of Monte Carlo simulations in biomass and carbon stock estimations.            |
-|                        | Addressing uncertainty in input data (e.g., allometric equations, plot-level measurements). |
-|                        | Integration of Monte Carlo methods in REDD+ policy frameworks and carbon accounting.        |
-| **Inclusion Criteria** | Peer-reviewed articles and high-impact reviews                                              |
-|                        | Case studies and empirical research involving REDD+ projects.                               |
-|                        | Discussions of methodological advancements or critiques of Monte Carlo approaches.          |
-
-##### Table 4: Search parameters used in a review of Monte Carlo tools in REDD+
-
-reporting.
-
-| **REDD+ scheme**[\^1] | **Monte Carlo applied**                    | **Region**                 | **Key Findings**                                                                                                  |     **Ref**     |
-|----------------|----------------|----------------|----------------|:--------------:|
-| ADD                   | Uncertainty of SAAB estimate               | Rondônia, Brazil           | Estimated ± 20% measurement error in SAAB using Monte Carlo simulations; emphasized large trees' role in biomass. |   @brown1995a   |
-| ADD                   | AGB Uncertainty                            | Kenya, Mozambique          | Assessed mixed-effects models in estimating mangrove biomass.                                                     |   @cohen2013a   |
-| ADD                   | Blanket uncertainty propagation            | Ghana                      | AGB prediction error \>20%; addressed error propagation from trees to pixels in remote sensing.                   |   @chen2015b    |
-| ADD                   | Plot-based uncertainty                     | New Zealand                | Cross-plot variance greatest magnitude of uncertainty                                                             | @holdaway2014a  |
-| JNR                   | Multi-scale AGB uncertainty modeling       | Minnesota, USA             | Cross-scale tests showing effects of spatial resolution on AGB uncertainty.                                       |   @chen2016a    |
-| NA                    | Allometric uncertainty modeling            | Panama                     | Allometric models identified as largest source of biomass estimation error.                                       | @chave2004error |
-| ADD                   | Sampling and allometric uncertainty        | Tapajos Nat Forest, Brazil | Significance of allometric models on uncertainty of root biomass, 95% CI, 21 plots.                               |  @keller2001a   |
-| ADD                   | Uncertainty of volume estimates            | Santa Catarina, Brazil     | Negligible effects of residual uncertainty on large-area estimates                                                | @mcroberts2015a |
-| NA                    | Uncertainty metrics in model selection     | Oregon, USA                | Uncertainty estimates call for local validation or new local model development                                    |  @melson2011a   |
-| ADD                   | AGB model uncertainty                      | French Guiana              | AGB sub-model errors dominate uncertainty; height and wood-specific gravity errors are minor but can cause bias.  |   @molto2013a   |
-| IFM                   | Emission factor uncertainty                | Central Africa             | Model selection is the largest error source (40%); weighting models reduces uncertainty in emission factors.      |  @picard2015a   |
-| NA                    | Uncertainty in ecosystem nutrient estimate | New Hampshire, USA         | Identified 8% uncertainty in nitrogen budgets, mainly from plot variability (6%) and allometric errors (5%).      |   @yanai2010a   |
-
-##### Table 5: Results of a review of literature on Monte Carlo methodologies in REDD+ projects
-
-#### Session runtime
+TREES 3.0 left allometric error out of the deduction, so this check informed the choice of model only. A single log-log model of stem AGB on DBH, fitted across all species, was tested against the allodb estimates. It was refitted to 100 random splits of the stems, each training on 80 per cent and testing on the remaining 20 per cent. This resampling was Monte Carlo cross-validation, which the caret package named leave-group-out cross-validation (LGOCV).
 
 ```{r}
-#| eval: true
-devtools::session_info()
-Sys.getenv()
-.libPaths()
+#| label: model-check
+#| echo: true
+folds <- rsample::mc_cv(stems, prop = 0.8, times = 100)
+cv <- purrr::imap(folds$splits, \(s, i) { m <- lm(log(agb) ~ log(dbh), rsample::analysis(s)); te <- rsample::assessment(s); data.frame(fold = i, obs = log(te$agb), pred = predict(m, te), train = sqrt(mean(residuals(m)^2))) }) |> purrr::list_rbind()
+rmse <- cv |> dplyr::summarise(test = sqrt(mean((obs - pred)^2)), train = train[1], r2 = cor(obs, pred)^2, .by = fold)
+round(c(colMeans(rmse[, -1]), ratio = mean(rmse$test) / mean(rmse$train)), 3)
 ```
 
-#### References
+Test-fold root mean square error (RMSE) averaged `r fmt(mean(rmse$test), 3)` on the natural log scale, against `r fmt(mean(rmse$train), 3)` on the training folds. The RMSE ratio of test to training folds was `r fmt(mean(rmse$test) / mean(rmse$train), 3)`, below the threshold of 1.1 above which a model was rejected as overfitted. The coefficient of determination (R²) averaged `r fmt(mean(rmse$r2), 3)` across test folds (@fig-model).
+
+```{r}
+#| label: fig-model
+#| fig-cap: "Observed against predicted log aboveground biomass for the test stems of 100 Monte Carlo cross-validation splits, with the line of equality."
+#| fig-width: 4.5
+#| fig-height: 4.5
+#| out-width: "60%"
+ggplot2::ggplot(cv, ggplot2::aes(pred, obs)) + ggplot2::geom_point(shape = 1, alpha = 0.1, colour = cols[["slate"]]) + ggplot2::geom_abline(colour = cols[["blue"]]) + ggplot2::coord_equal() + ggplot2::labs(x = "Predicted log AGB (kg)", y = "Observed log AGB (kg)")
+```
+
+## Appendix
+
+: Search parameters of the review of Monte Carlo methods in REDD+. {#tbl-search}
+
+| Parameter | Values |
+|:---------------------|:-----------------------------------------------------|
+| Keywords | Monte Carlo simulations; biomass estimation; carbon stock uncertainty; REDD+ projects; forest carbon accounting; allometric uncertainty |
+| Databases | Scopus; Web of Science; Google Scholar; grey literature of the United Nations Framework Convention on Climate Change and the IPCC |
+| Publication years | 2003 to 2023, with two earlier studies retained |
+| Focus | Monte Carlo estimation of biomass and carbon stock uncertainty; uncertainty in allometric equations and plot measurements; Monte Carlo methods in REDD+ carbon accounting |
+| Inclusion | Peer-reviewed articles and high-impact reviews; case studies of REDD+ projects; methodological advances or critiques of Monte Carlo approaches |
+
+: Studies retained by the review, by year of publication. {#tbl-review}
+
+| Study | Place | Errors propagated | Main finding |
+|:---------------|:---------------|:---------------------|:-----------------------------|
+| @brown1995 | Rondônia, Brazil | Plot size, 474 trees on 1 ha | Plots under 2,000 m² usually gave biomass estimates significantly different from larger plots; emergent and large canopy trees dominated biomass |
+| @keller2001 | Tapajós National Forest, Brazil | Sampling and allometric errors, 392 ha | Total biomass of 372 Mg ha⁻¹ with a conservative error of about 50%; 21 random 0.25 ha plots would estimate mean tree biomass within 20% at 95% confidence |
+| @chave2004 | Central Panama | Tree measurement, allometric model, plot size, plot network | Choice of allometric model the most important source of error |
+| @yanai2010 | Hubbard Brook, New Hampshire, United States | Allometry, tissue nitrogen, plot variability, diameter measurement | Tree nitrogen uncertain by 8%, from plot variability 6%, allometry 5% and tissue nitrogen 3% |
+| @melson2011 | Northwest Oregon, United States | Model selection | Model selection may add 20 to 40% uncertainty to live-tree carbon |
+| @cohen2013 | Kenya, validated in Mozambique | Allometric model, tree to landscape | Mixed-effects generic equation for Kenyan mangroves, validated in the Zambezi Delta (R² = 0.96) |
+| @molto2013 | French Guiana | Height, wood specific gravity and biomass sub-models | Biomass sub-model the main source; height and wood specific gravity negligible but a possible cause of bias |
+| @holdaway2014 | New Zealand, 227 plots | Measurement, model and sampling errors | Plot-to-plot variation the greatest source, 9.1% of mean aboveground carbon stock |
+| @chen2015 | Ghana | Trees to plots to lidar pixels | AGB prediction error over 20% at 1 ha resolution |
+| @mcroberts2015 | Santa Catarina, Brazil | Volume model residual and parameter uncertainty | Negligible effects on large-area mean volume |
+| @picard2015 | Kisangani, Democratic Republic of the Congo | Measurement, prediction, model choice and sampling | Model choice 76% of total error at 1 ha; weighted ensemble of models reduced it |
+| @chen2016 | Northern Minnesota, United States | Trees to plots to lidar pixels across scales | Relative AGB error about 11% at 1 ha |
+
+## Session runtime
+
+```{r}
+#| label: session
+#| echo: true
+sessioninfo::session_info()
+```
+
+## References
+
+::: {#refs}
+:::

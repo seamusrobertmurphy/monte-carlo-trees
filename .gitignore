@@ -3,4 +3,7 @@
 .RData
 .Ruserdata
 .DS_Store
+._*
+.quarto/
 /monte-carlo-tree.docx
+Archive/
